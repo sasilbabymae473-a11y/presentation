@@ -1,0 +1,1208 @@
+/**
+ * Thesis Defense Presentation Controller
+ * Handles keyboard arrow navigation, slide transitions, URL hash sync,
+ * slide overview drawer, touch swipe, and fullscreen toggle.
+ */
+
+(() => {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+
+    const progressFill = document.getElementById('progressFill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const counterBtn = document.getElementById('counterBtn');
+    const currentLabel = document.getElementById('currentSlide');
+    const totalLabel = document.getElementById('totalSlides');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomResetBtn = document.getElementById('zoomResetBtn');
+    const presentToast = document.getElementById('presentToast');
+    const cardFocusBackdrop = document.getElementById('cardFocusBackdrop');
+    const slideDrawer = document.getElementById('slideDrawer');
+    const drawerGrid = document.getElementById('drawerGrid');
+
+    const ZOOM_MIN = 0.7;
+    const ZOOM_MAX = 2.0;
+    const ZOOM_STEP = 0.15;
+
+    let currentIndex = 0;
+    let currentZoom = 1;
+    let toastTimer = null;
+    let focusedCard = null;
+
+    function pad(num) {
+        return String(num).padStart(2, '0');
+    }
+
+    function buildDrawer() {
+        drawerGrid.innerHTML = '';
+        slides.forEach((slide, idx) => {
+            const title = slide.dataset.title || `Slide ${idx + 1}`;
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'drawer-item';
+            item.dataset.index = String(idx);
+            item.innerHTML = `<span class="drawer-num">${pad(idx + 1)}</span><span>${title}</span>`;
+            item.addEventListener('click', () => {
+                goToSlide(idx);
+                toggleDrawer(false);
+            });
+            drawerGrid.appendChild(item);
+        });
+    }
+
+    function updateSlideClasses() {
+        slides.forEach((slide, idx) => {
+            slide.classList.remove('active', 'is-prev', 'is-next');
+            if (idx === currentIndex) {
+                slide.classList.add('active');
+                slide.setAttribute('aria-hidden', 'false');
+            } else if (idx < currentIndex) {
+                slide.classList.add('is-prev');
+                slide.setAttribute('aria-hidden', 'true');
+            } else {
+                slide.classList.add('is-next');
+                slide.setAttribute('aria-hidden', 'true');
+            }
+        });
+    }
+
+    function updateUI() {
+        const slideNum = currentIndex + 1;
+        currentLabel.textContent = pad(slideNum);
+        totalLabel.textContent = pad(totalSlides);
+        progressFill.style.width = `${(slideNum / totalSlides) * 100}%`;
+
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === totalSlides - 1;
+
+        Array.from(drawerGrid.children).forEach((btn, idx) => {
+            btn.classList.toggle('is-current', idx === currentIndex);
+        });
+
+        history.replaceState(null, '', `#slide-${slideNum}`);
+    }
+
+    function applyZoomToSlides() {
+        const rounded = Math.round(currentZoom * 100);
+        if (zoomResetBtn) {
+            zoomResetBtn.textContent = `${rounded}%`;
+        }
+        if (zoomOutBtn) zoomOutBtn.disabled = currentZoom <= ZOOM_MIN + 0.001;
+        if (zoomInBtn) zoomInBtn.disabled = currentZoom >= ZOOM_MAX - 0.001;
+
+        slides.forEach((slide, idx) => {
+            const frame = slide.querySelector('.slide-frame');
+            if (!frame) return;
+
+            if (idx !== currentIndex || Math.abs(currentZoom - 1) < 0.001) {
+                slide.classList.remove('is-zoomed');
+                frame.style.transform = '';
+                frame.style.transformOrigin = '';
+                frame.style.marginRight = '';
+                frame.style.marginBottom = '';
+                frame.style.marginLeft = '';
+                if (idx !== currentIndex) slide.scrollTo(0, 0);
+                return;
+            }
+
+            if (currentZoom > 1) {
+                slide.classList.add('is-zoomed');
+                frame.style.transformOrigin = 'top left';
+                frame.style.transform = `scale(${currentZoom})`;
+                frame.style.marginLeft = '0';
+                frame.style.marginRight = `${Math.round(frame.offsetWidth * (currentZoom - 1))}px`;
+                frame.style.marginBottom = `${Math.round(frame.offsetHeight * (currentZoom - 1))}px`;
+            } else {
+                slide.classList.remove('is-zoomed');
+                frame.style.transformOrigin = 'center center';
+                frame.style.transform = `scale(${currentZoom})`;
+                frame.style.marginLeft = '';
+                frame.style.marginRight = '';
+                frame.style.marginBottom = '';
+            }
+        });
+    }
+
+    function setZoom(nextZoom, announce = false) {
+        const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number(nextZoom.toFixed(2))));
+        currentZoom = clamped;
+        applyZoomToSlides();
+        if (announce) {
+            const pct = Math.round(currentZoom * 100);
+            showStatusToast(`Zoom: ${pct}% &bull; Press <strong>0</strong> to reset`);
+        }
+    }
+
+    function zoomIn(announce = true) {
+        setZoom(currentZoom + ZOOM_STEP, announce);
+    }
+
+    function zoomOut(announce = true) {
+        setZoom(currentZoom - ZOOM_STEP, announce);
+    }
+
+    function resetZoom(announce = true) {
+        setZoom(1, announce);
+    }
+
+    function goToSlide(index) {
+        closeFocusedCard();
+        const clamped = Math.max(0, Math.min(index, totalSlides - 1));
+        if (clamped === currentIndex && slides[currentIndex].classList.contains('active')) {
+            return;
+        }
+        currentIndex = clamped;
+        updateSlideClasses();
+        applyZoomToSlides();
+        slides[currentIndex]?.scrollTo(0, 0);
+        updateUI();
+    }
+
+    function nextSlide() {
+        goToSlide(currentIndex + 1);
+    }
+
+    function prevSlide() {
+        goToSlide(currentIndex - 1);
+    }
+
+    function toggleDrawer(forceState) {
+        const shouldOpen = typeof forceState === 'boolean'
+            ? forceState
+            : !slideDrawer.classList.contains('open');
+        slideDrawer.classList.toggle('open', shouldOpen);
+        counterBtn.setAttribute('aria-expanded', String(shouldOpen));
+    }
+
+    function showStatusToast(htmlMessage, duration = 2400) {
+        if (!presentToast) return;
+        presentToast.innerHTML = htmlMessage;
+        presentToast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            presentToast.classList.remove('visible');
+        }, duration);
+    }
+
+    function showPresentToast() {
+        showStatusToast('Use &larr; / &rarr; arrow keys to slide &bull; <strong>+ / -</strong> to zoom &bull; <strong>ESC</strong> to exit', 2800);
+    }
+
+    function syncPresentingState() {
+        const isFullscreen = Boolean(document.fullscreenElement);
+        document.body.classList.toggle('is-presenting', isFullscreen);
+        if (isFullscreen) {
+            toggleDrawer(false);
+            showPresentToast();
+        } else if (presentToast) {
+            presentToast.classList.remove('visible');
+            clearTimeout(toastTimer);
+        }
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {
+                // Fallback if fullscreen API is restricted by browser policy
+                const presenting = document.body.classList.toggle('is-presenting');
+                if (presenting) {
+                    toggleDrawer(false);
+                    showPresentToast();
+                }
+            });
+        } else {
+            document.exitFullscreen?.().catch(() => {});
+        }
+    }
+
+    document.addEventListener('fullscreenchange', syncPresentingState);
+
+    function initFromHash() {
+        const match = window.location.hash.match(/^#slide-(\d+)$/);
+        if (match) {
+            const parsed = parseInt(match[1], 10) - 1;
+            if (!Number.isNaN(parsed) && parsed >= 0 && parsed < totalSlides) {
+                currentIndex = parsed;
+            }
+        }
+    }
+
+    // Event Listeners
+    prevBtn.addEventListener('click', prevSlide);
+    nextBtn.addEventListener('click', nextSlide);
+    counterBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleDrawer();
+    });
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    zoomInBtn?.addEventListener('click', () => zoomIn(false));
+    zoomOutBtn?.addEventListener('click', () => zoomOut(false));
+    zoomResetBtn?.addEventListener('click', () => resetZoom(false));
+
+    window.addEventListener('resize', applyZoomToSlides);
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#slideDrawer') && !e.target.closest('#counterBtn')) {
+            toggleDrawer(false);
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        // Do not hijack keys when interacting with inputs or scrollable tables later
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        // Zoom shortcuts: + / = (or Ctrl +), - / _ (or Ctrl -), 0 (or Ctrl 0)
+        if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+            e.preventDefault();
+            zoomIn(true);
+            return;
+        }
+        if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+            e.preventDefault();
+            zoomOut(true);
+            return;
+        }
+        if (e.key === '0' || e.code === 'Numpad0') {
+            e.preventDefault();
+            resetZoom(true);
+            return;
+        }
+
+        switch (e.key) {
+            case 'ArrowRight':
+            case 'PageDown':
+            case ' ':
+                e.preventDefault();
+                toggleDrawer(false);
+                nextSlide();
+                break;
+            case 'ArrowLeft':
+            case 'PageUp':
+                e.preventDefault();
+                toggleDrawer(false);
+                prevSlide();
+                break;
+            case 'ArrowDown': {
+                const activeSlide = slides[currentIndex];
+                const activeScroller = activeSlide?.querySelector('.sop-scroll-area');
+                if (activeSlide?.classList.contains('is-zoomed')) {
+                    e.preventDefault();
+                    activeSlide.scrollBy({ top: 140, behavior: 'smooth' });
+                } else if (activeScroller) {
+                    e.preventDefault();
+                    activeScroller.scrollBy({ top: 140, behavior: 'smooth' });
+                }
+                break;
+            }
+            case 'ArrowUp': {
+                const activeSlide = slides[currentIndex];
+                const activeScroller = activeSlide?.querySelector('.sop-scroll-area');
+                if (activeSlide?.classList.contains('is-zoomed')) {
+                    e.preventDefault();
+                    activeSlide.scrollBy({ top: -140, behavior: 'smooth' });
+                } else if (activeScroller) {
+                    e.preventDefault();
+                    activeScroller.scrollBy({ top: -140, behavior: 'smooth' });
+                }
+                break;
+            }
+            case 'Home':
+                e.preventDefault();
+                goToSlide(0);
+                break;
+            case 'End':
+                e.preventDefault();
+                goToSlide(totalSlides - 1);
+                break;
+            case 'f':
+            case 'F':
+                e.preventDefault();
+                toggleFullscreen();
+                break;
+            case 'Escape':
+                if (focusedCard) {
+                    e.preventDefault();
+                    closeFocusedCard();
+                    return;
+                }
+                toggleDrawer(false);
+                if (!document.fullscreenElement && document.body.classList.contains('is-presenting')) {
+                    document.body.classList.remove('is-presenting');
+                    presentToast?.classList.remove('visible');
+                }
+                break;
+        }
+    });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+        const deltaX = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(deltaX) > 55) {
+            if (deltaX < 0) nextSlide();
+            else prevSlide();
+        }
+    }, { passive: true });
+
+    // Scrollable Document Jump Pills & Active Section Sync (Slide 4, Slide 10, etc.)
+    document.querySelectorAll('.sop-layout').forEach((layout) => {
+        const scrollArea = layout.querySelector('.sop-scroll-area');
+        const pills = Array.from(layout.querySelectorAll('.jump-pill'));
+        if (!scrollArea || pills.length === 0) return;
+
+        pills.forEach((pill) => {
+            pill.addEventListener('click', () => {
+                const targetId = pill.dataset.scrollTarget;
+                const targetEl = targetId ? document.getElementById(targetId) : null;
+                if (targetEl) {
+                    const topPos = targetEl.offsetTop - 16;
+                    scrollArea.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
+                }
+            });
+        });
+
+        scrollArea.addEventListener('scroll', () => {
+            const scrollTop = scrollArea.scrollTop;
+            let activeId = pills[0]?.dataset.scrollTarget;
+            pills.forEach((pill) => {
+                const sec = document.getElementById(pill.dataset.scrollTarget);
+                if (sec && scrollTop >= sec.offsetTop - 90) {
+                    activeId = pill.dataset.scrollTarget;
+                }
+            });
+            pills.forEach((pill) => {
+                pill.classList.toggle('is-active', pill.dataset.scrollTarget === activeId);
+            });
+        });
+    });
+
+    // Expandable Card Focus Mode (click card/pill to expand, Esc/Back/backdrop to return)
+    function openFocusedCard(card) {
+        if (!card) return;
+        if (focusedCard && focusedCard !== card) {
+            focusedCard.classList.remove('is-card-focused');
+            focusedCard.closest('.slide')?.classList.remove('has-focused-card');
+        }
+        focusedCard = card;
+        card.classList.add('is-card-focused');
+        card.closest('.slide')?.classList.add('has-focused-card');
+        if (cardFocusBackdrop) cardFocusBackdrop.hidden = false;
+    }
+
+    function closeFocusedCard() {
+        if (!focusedCard) return;
+        focusedCard.classList.remove('is-card-focused');
+        focusedCard.closest('.slide')?.classList.remove('has-focused-card');
+        focusedCard = null;
+        if (cardFocusBackdrop) cardFocusBackdrop.hidden = true;
+    }
+
+    document.querySelectorAll('[data-expandable]').forEach((card) => {
+        const btn = card.querySelector('.card-focus-btn');
+        btn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (card.classList.contains('is-card-focused')) {
+                closeFocusedCard();
+            } else {
+                openFocusedCard(card);
+            }
+        });
+
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input, select, option, .facet-tile')) return;
+            if (!card.classList.contains('is-card-focused')) {
+                openFocusedCard(card);
+            }
+        });
+    });
+
+    cardFocusBackdrop?.addEventListener('click', closeFocusedCard);
+
+    // Initialize SOP 1 Tables (Table 1 + Interactive 16-Region Table 2)
+    function initSop1() {
+        const data = window.SOP1_DATA;
+        if (!data) return;
+
+        const t1Body = document.querySelector('#sop1Table1 tbody');
+        const t2Head = document.getElementById('sop1Table2Head');
+        const t2Body = document.getElementById('sop1Table2Body');
+        const t2Caption = document.getElementById('sop1Table2Caption');
+        const snapshotRows = document.getElementById('sop1SnapshotRows');
+        const varButtons = Array.from(document.querySelectorAll('[data-var]'));
+        const qButtons = Array.from(document.querySelectorAll('[data-quarter]'));
+
+        if (!t1Body || !t2Head || !t2Body) return;
+
+        // Render Table 1 (exact 4-quarter means)
+        const maxRain = Math.max(...data.table1.map((r) => parseFloat(r.rainfall)));
+        const maxTmax = Math.max(...data.table1.map((r) => parseFloat(r.tmax)));
+        const maxTmin = Math.max(...data.table1.map((r) => parseFloat(r.tmin)));
+
+        t1Body.innerHTML = data.table1.map((row) => {
+            const rPeak = parseFloat(row.rainfall) === maxRain ? 'cell-peak' : '';
+            const txPeak = parseFloat(row.tmax) === maxTmax ? 'cell-peak' : '';
+            const tnPeak = parseFloat(row.tmin) === maxTmin ? 'cell-peak' : '';
+            return `
+                <tr>
+                    <td class="cell-region">${row.quarter}</td>
+                    <td class="num ${rPeak}">${row.rainfall}</td>
+                    <td class="num ${txPeak}">${row.tmax}</td>
+                    <td class="num ${tnPeak}">${row.tmin}</td>
+                </tr>
+            `;
+        }).join('');
+
+        let activeVar = 'rainfall';
+        let activeQuarter = 'Q1';
+
+        function renderTable2() {
+            const varObj = data.variables[activeVar];
+            if (!varObj) return;
+
+            varButtons.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.var === activeVar));
+            qButtons.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.quarter === activeQuarter));
+
+            if (activeQuarter === 'SUMMARY') {
+                t2Caption.textContent = `16-Region Quarterly Mean Summary — ${varObj.label}`;
+                t2Head.innerHTML = `
+                    <tr>
+                        <th>Region</th>
+                        <th class="num">Q1 Mean</th>
+                        <th class="num">Q2 Mean</th>
+                        <th class="num">Q3 Mean</th>
+                        <th class="num">Q4 Mean</th>
+                        <th class="num">Overall Mean</th>
+                    </tr>
+                `;
+
+                const rows = varObj.regions.map((reg) => {
+                    const qMeans = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => parseFloat(reg[q][2]));
+                    const avg = qMeans.reduce((s, v) => s + v, 0) / 4;
+                    return { region: reg.region, qMeans, avg };
+                });
+
+                const maxAvg = Math.max(...rows.map((r) => r.avg));
+                const minAvg = Math.min(...rows.map((r) => r.avg));
+
+                t2Body.innerHTML = rows.map((r) => {
+                    const avgCls = r.avg === maxAvg ? 'cell-peak' : (r.avg === minAvg ? 'cell-low' : '');
+                    return `
+                        <tr class="${r.avg === maxAvg ? 'is-peak-row' : ''}">
+                            <td class="cell-region">${r.region}</td>
+                            ${r.qMeans.map((m) => `<td class="num">${m.toFixed(4)}</td>`).join('')}
+                            <td class="num ${avgCls}">${r.avg.toFixed(4)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const hi = rows.find((r) => r.avg === maxAvg);
+                const lo = rows.find((r) => r.avg === minAvg);
+                if (snapshotRows) {
+                    snapshotRows.innerHTML = `
+                        <div class="snapshot-item"><span>Variable</span><strong>${varObj.label} (Q1–Q4 Means)</strong></div>
+                        <div class="snapshot-item"><span>Highest Regional Mean</span><strong>${hi.region} (${hi.avg.toFixed(4)} ${varObj.unit})</strong></div>
+                        <div class="snapshot-item"><span>Lowest Regional Mean</span><strong>${lo.region} (${lo.avg.toFixed(4)} ${varObj.unit})</strong></div>
+                    `;
+                }
+                return;
+            }
+
+            if (activeQuarter === 'ALL') {
+                t2Caption.textContent = `Regional Quarterly Descriptive Statistics — ${varObj.label} • Q1–Q4 (16 Regions)`;
+                t2Head.innerHTML = `
+                    <tr>
+                        <th>Region</th>
+                        <th>Quarter</th>
+                        <th class="num">N</th>
+                        <th class="num">Minimum</th>
+                        <th class="num">Maximum</th>
+                        <th class="num">Mean</th>
+                        <th class="num">Median</th>
+                        <th class="num">SD</th>
+                    </tr>
+                `;
+
+                const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+                const allMeans = varObj.regions.flatMap((r) => quarters.map((q) => parseFloat(r[q][2])));
+                const maxMean = Math.max(...allMeans);
+                const minMean = Math.min(...allMeans);
+
+                t2Body.innerHTML = varObj.regions.map((reg) => quarters.map((q) => {
+                    const [minVal, maxVal, meanVal, medVal, sdVal] = reg[q];
+                    const mNum = parseFloat(meanVal);
+                    const meanCls = mNum === maxMean ? 'cell-peak' : (mNum === minMean ? 'cell-low' : '');
+                    return `
+                        <tr class="${mNum === maxMean ? 'is-peak-row' : ''}">
+                            <td class="cell-region">${reg.region}</td>
+                            <td>${q}</td>
+                            <td class="num">20</td>
+                            <td class="num">${minVal}</td>
+                            <td class="num">${maxVal}</td>
+                            <td class="num ${meanCls}">${meanVal}</td>
+                            <td class="num">${medVal}</td>
+                            <td class="num">${sdVal}</td>
+                        </tr>
+                    `;
+                }).join('')).join('');
+
+                if (snapshotRows) {
+                    const avgAll = allMeans.reduce((s, v) => s + v, 0) / allMeans.length;
+                    let hiLabel = '';
+                    let loLabel = '';
+                    varObj.regions.forEach((reg) => quarters.forEach((q) => {
+                        const m = parseFloat(reg[q][2]);
+                        if (m === maxMean) hiLabel = `${reg.region} (${q}: ${reg[q][2]})`;
+                        if (m === minMean) loLabel = `${reg.region} (${q}: ${reg[q][2]})`;
+                    }));
+                    snapshotRows.innerHTML = `
+                        <div class="snapshot-item"><span>Overall Mean (Q1–Q4)</span><strong>${avgAll.toFixed(4)} ${varObj.unit}</strong></div>
+                        <div class="snapshot-item"><span>Highest Quarter-Region</span><strong>${hiLabel}</strong></div>
+                        <div class="snapshot-item"><span>Lowest Quarter-Region</span><strong>${loLabel}</strong></div>
+                    `;
+                }
+                return;
+            }
+
+            t2Caption.textContent = `Regional Quarterly Descriptive Statistics — ${varObj.label} • ${activeQuarter}`;
+            t2Head.innerHTML = `
+                <tr>
+                    <th>Region</th>
+                    <th>Quarter</th>
+                    <th class="num">N</th>
+                    <th class="num">Minimum</th>
+                    <th class="num">Maximum</th>
+                    <th class="num">Mean</th>
+                    <th class="num">Median</th>
+                    <th class="num">SD</th>
+                </tr>
+            `;
+
+            const means = varObj.regions.map((r) => parseFloat(r[activeQuarter][2]));
+            const maxMean = Math.max(...means);
+            const minMean = Math.min(...means);
+
+            t2Body.innerHTML = varObj.regions.map((reg) => {
+                const [minVal, maxVal, meanVal, medVal, sdVal] = reg[activeQuarter];
+                const mNum = parseFloat(meanVal);
+                const meanCls = mNum === maxMean ? 'cell-peak' : (mNum === minMean ? 'cell-low' : '');
+                return `
+                    <tr class="${mNum === maxMean ? 'is-peak-row' : ''}">
+                        <td class="cell-region">${reg.region}</td>
+                        <td>${activeQuarter}</td>
+                        <td class="num">20</td>
+                        <td class="num">${minVal}</td>
+                        <td class="num">${maxVal}</td>
+                        <td class="num ${meanCls}">${meanVal}</td>
+                        <td class="num">${medVal}</td>
+                        <td class="num">${sdVal}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const hiReg = varObj.regions.find((r) => parseFloat(r[activeQuarter][2]) === maxMean);
+            const loReg = varObj.regions.find((r) => parseFloat(r[activeQuarter][2]) === minMean);
+            const qIndex = ['Q1', 'Q2', 'Q3', 'Q4'].indexOf(activeQuarter);
+            const natMean = data.table1[qIndex]?.[activeVar] ?? '';
+
+            if (snapshotRows) {
+                snapshotRows.innerHTML = `
+                    <div class="snapshot-item"><span>${activeQuarter} National Mean</span><strong>${natMean} ${varObj.unit}</strong></div>
+                    <div class="snapshot-item"><span>Highest (${activeQuarter})</span><strong>${hiReg.region} (${hiReg[activeQuarter][2]})</strong></div>
+                    <div class="snapshot-item"><span>Lowest (${activeQuarter})</span><strong>${loReg.region} (${loReg[activeQuarter][2]})</strong></div>
+                `;
+            }
+        }
+
+        varButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeVar = btn.dataset.var;
+                renderTable2();
+            });
+        });
+
+        qButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeQuarter = btn.dataset.quarter;
+                renderTable2();
+            });
+        });
+
+        renderTable2();
+    }
+
+    // Initialize SOP 1 Table 3 (Highest & Lowest Regional Mean by Quarter)
+    function initSop1Table3() {
+        const data = window.SOP1_DATA?.table3;
+        const tbody = document.querySelector('#sop1Table3 tbody');
+        const filterBtns = Array.from(document.querySelectorAll('[data-t3-var]'));
+        if (!data || !tbody) return;
+
+        let activeFilter = 'all';
+
+        function render() {
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.t3Var === activeFilter));
+            const rows = activeFilter === 'all' ? data : data.filter((r) => r.key === activeFilter);
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="cell-region">${r.variable}</td>
+                    <td>${r.quarter}</td>
+                    <td class="cell-region">${r.hiRegion}</td>
+                    <td class="num cell-peak">${r.hiMean}</td>
+                    <td class="cell-region">${r.loRegion}</td>
+                    <td class="num cell-low">${r.loMean}</td>
+                </tr>
+            `).join('');
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.t3Var;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 1 Table 4 (Regional STL Trend Component Summary)
+    function initSop1Table4() {
+        const data = window.SOP1_DATA?.table4;
+        const tbody = document.querySelector('#sop1Table4 tbody');
+        const filterBtns = Array.from(document.querySelectorAll('[data-t4-var]'));
+        if (!data || !tbody) return;
+
+        let activeFilter = 'all';
+
+        function render() {
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.t4Var === activeFilter));
+            const rows = activeFilter === 'all' ? data : data.filter((r) => r.key === activeFilter);
+            tbody.innerHTML = rows.map((r) => {
+                const diffNum = parseFloat(r.diff);
+                const diffCls = diffNum < 0 ? 'cell-low' : 'cell-peak';
+                return `
+                    <tr>
+                        <td class="cell-region">${r.region}</td>
+                        <td>${r.variable}</td>
+                        <td class="num">${r.n}</td>
+                        <td class="num">${r.t2005}</td>
+                        <td class="num">${r.t2024}</td>
+                        <td class="num ${diffCls}">${r.diff}</td>
+                        <td class="num">${r.mean}</td>
+                        <td class="num">${r.min}</td>
+                        <td class="num">${r.max}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.t4Var;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 1 Table 5 (Minimum & Maximum Quarterly Climate Anomaly Values)
+    function initSop1Table5() {
+        const data = window.SOP1_DATA?.table5;
+        const tbody = document.querySelector('#sop1Table5 tbody');
+        if (!data || !tbody) return;
+
+        tbody.innerHTML = data.map((r) => `
+            <tr>
+                <td class="cell-region">${r.variable}</td>
+                <td class="num cell-low">${r.min}</td>
+                <td class="num cell-peak">${r.max}</td>
+                <td class="num">${r.unit}</td>
+            </tr>
+        `).join('');
+    }
+
+    // Initialize SOP 1 Table 6 (Regional Climate Anomaly Summary)
+    function initSop1Table6() {
+        const data = window.SOP1_DATA?.table6;
+        const tbody = document.querySelector('#sop1Table6 tbody');
+        const filterBtns = Array.from(document.querySelectorAll('[data-t6-var]'));
+        if (!data || !tbody) return;
+
+        let activeFilter = 'all';
+
+        function render() {
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.t6Var === activeFilter));
+            const rows = activeFilter === 'all' ? data : data.filter((r) => r.key === activeFilter);
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="cell-region">${r.region}</td>
+                    <td>${r.variable}</td>
+                    <td class="num">${r.n}</td>
+                    <td class="num">${r.mean}</td>
+                    <td class="num cell-low">${r.min}</td>
+                    <td class="num cell-peak">${r.max}</td>
+                    <td class="num">${r.sd}</td>
+                    <td class="num">${r.pos}</td>
+                    <td class="num">${r.neg}</td>
+                    <td class="num">${r.zero}</td>
+                </tr>
+            `).join('');
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.t6Var;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 2 Table 7 (Quarterly Regional Rice Production Descriptive Statistics)
+    function initSop2Table7() {
+        const data = window.SOP2_DATA;
+        const thead = document.getElementById('sop2Table7Head');
+        const tbody = document.getElementById('sop2Table7Body');
+        const captionEl = document.getElementById('sop2Table7Caption');
+        const snapEl = document.getElementById('sop2Snapshot');
+        const qButtons = Array.from(document.querySelectorAll('[data-s2-quarter]'));
+        if (!data || !thead || !tbody) return;
+
+        const fmt2 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmt3 = (n) => Number(n).toFixed(3);
+
+        let activeQ = 'Q1';
+
+        function render() {
+            qButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.s2Quarter === activeQ));
+
+            if (activeQ === 'SUMMARY') {
+                captionEl.textContent = 'Quarterly Regional Rice Production Mean Summary, 2005–2024 (16 Regions)';
+                thead.innerHTML = `
+                    <tr>
+                        <th>Region</th>
+                        <th class="num">Q1 Mean</th>
+                        <th class="num">Q2 Mean</th>
+                        <th class="num">Q3 Mean</th>
+                        <th class="num">Q4 Mean</th>
+                        <th class="num">Annual Total Mean</th>
+                    </tr>
+                `;
+
+                const summaryRows = data.regionOrder.map((reg) => {
+                    const qMeans = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const found = data.table7.find((r) => r.region === reg && r.quarter === q);
+                        return found ? found.mean : 0;
+                    });
+                    const total = qMeans.reduce((s, v) => s + v, 0);
+                    return { region: reg, qMeans, total };
+                });
+
+                const maxTot = Math.max(...summaryRows.map((r) => r.total));
+                const minTot = Math.min(...summaryRows.map((r) => r.total));
+
+                tbody.innerHTML = summaryRows.map((r) => {
+                    const cls = r.total === maxTot ? 'cell-peak' : (r.total === minTot ? 'cell-low' : '');
+                    return `
+                        <tr class="${r.total === maxTot ? 'is-peak-row' : ''}">
+                            <td class="cell-region">${r.region}</td>
+                            ${r.qMeans.map((m) => `<td class="num">${fmt2(m)}</td>`).join('')}
+                            <td class="num ${cls}">${fmt2(r.total)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const top = summaryRows.find((r) => r.total === maxTot);
+                const bot = summaryRows.find((r) => r.total === minTot);
+                if (snapEl) {
+                    snapEl.innerHTML = `
+                        <span class="mini-stat-pill">Top Annual Producer: <strong>${top.region} (${fmt2(top.total)})</strong></span>
+                        <span class="mini-stat-pill">Lowest Annual Producer: <strong>${bot.region} (${fmt2(bot.total)})</strong></span>
+                    `;
+                }
+                return;
+            }
+
+            const rows = activeQ === 'ALL'
+                ? data.table7
+                : data.table7.filter((r) => r.quarter === activeQ);
+
+            captionEl.textContent = activeQ === 'ALL'
+                ? 'Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — All Q1–Q4 (64 Rows)'
+                : `Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — ${activeQ} (16 Regions)`;
+
+            thead.innerHTML = `
+                <tr>
+                    <th>Quarter</th>
+                    <th>Region</th>
+                    <th class="num">N</th>
+                    <th class="num">Mean</th>
+                    <th class="num">Median</th>
+                    <th class="num">SD</th>
+                    <th class="num">CV (%)</th>
+                    <th class="num">Minimum</th>
+                    <th class="num">Maximum</th>
+                </tr>
+            `;
+
+            const maxMean = Math.max(...rows.map((r) => r.mean));
+            const minMean = Math.min(...rows.map((r) => r.mean));
+            const maxCv = Math.max(...rows.map((r) => r.cv));
+
+            tbody.innerHTML = rows.map((r) => {
+                const meanCls = r.mean === maxMean ? 'cell-peak' : (r.mean === minMean ? 'cell-low' : '');
+                const cvCls = r.cv === maxCv ? 'cell-low' : '';
+                return `
+                    <tr class="${r.mean === maxMean ? 'is-peak-row' : ''}">
+                        <td>${r.quarter}</td>
+                        <td class="cell-region">${r.region}</td>
+                        <td class="num">${r.n}</td>
+                        <td class="num ${meanCls}">${fmt2(r.mean)}</td>
+                        <td class="num">${fmt2(r.median)}</td>
+                        <td class="num">${fmt2(r.sd)}</td>
+                        <td class="num ${cvCls}">${fmt3(r.cv)}</td>
+                        <td class="num">${fmt2(r.min)}</td>
+                        <td class="num">${fmt2(r.max)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const hi = rows.find((r) => r.mean === maxMean);
+            const lo = rows.find((r) => r.mean === minMean);
+            const hiCv = rows.find((r) => r.cv === maxCv);
+            if (snapEl) {
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">Highest Mean: <strong>${hi.region} (${fmt2(hi.mean)})</strong></span>
+                    <span class="mini-stat-pill">Lowest Mean: <strong>${lo.region} (${fmt2(lo.mean)})</strong></span>
+                    <span class="mini-stat-pill">Highest CV: <strong>${hiCv.region} (${fmt3(hiCv.cv)}%)</strong></span>
+                `;
+            }
+        }
+
+        qButtons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeQ = btn.dataset.s2Quarter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 2 Table 8 (Quarterly Regional Rice Production Ranking)
+    function initSop2Table8() {
+        const rowsAll = window.SOP2_DATA?.table8;
+        const tbody = document.getElementById('sop2Table8Body');
+        const captionEl = document.getElementById('sop2Table8Caption');
+        const snapEl = document.getElementById('sop2Table8Snapshot');
+        const qButtons = Array.from(document.querySelectorAll('[data-t8-quarter]'));
+        if (!rowsAll || !tbody) return;
+
+        const fmt2 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmt3 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        let activeQ = 'Q1';
+
+        function render() {
+            qButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.t8Quarter === activeQ));
+
+            const rows = activeQ === 'ALL'
+                ? rowsAll
+                : rowsAll.filter((r) => r.quarter === activeQ);
+
+            captionEl.textContent = activeQ === 'ALL'
+                ? 'Quarterly Regional Rice Production Ranking, 2005–2024 — All Q1–Q4 (64 Rows)'
+                : `Quarterly Regional Rice Production Ranking, 2005–2024 — ${activeQ} (Ranks 1–16)`;
+
+            tbody.innerHTML = rows.map((r) => {
+                const rankCls = r.rank <= 3 ? 'cell-peak' : (r.rank === 16 ? 'cell-low' : '');
+                return `
+                    <tr class="${r.rank === 1 ? 'is-peak-row' : ''}">
+                        <td>${r.quarter}</td>
+                        <td class="num ${rankCls}">${r.rank}</td>
+                        <td class="cell-region">${r.region}</td>
+                        <td class="num">${r.n}</td>
+                        <td class="num ${rankCls}">${fmt2(r.mean)}</td>
+                        <td class="num">${fmt2(r.median)}</td>
+                        <td class="num">${fmt3(r.sd)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (snapEl && activeQ !== 'ALL') {
+                const top1 = rows[0];
+                const top2 = rows[1];
+                const top3 = rows[2];
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">#1: <strong>${top1.region}</strong></span>
+                    <span class="mini-stat-pill">#2: <strong>${top2.region}</strong></span>
+                    <span class="mini-stat-pill">#3: <strong>${top3.region}</strong></span>
+                `;
+            } else if (snapEl) {
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">Q1/Q2/Q4 #1: <strong>Region III</strong></span>
+                    <span class="mini-stat-pill">Q3 #1: <strong>Region VI</strong></span>
+                `;
+            }
+        }
+
+        qButtons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeQ = btn.dataset.t8Quarter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 2 Table 9 (Quarterly Regional Rice Production Variability Ranking)
+    function initSop2Table9() {
+        const rowsAll = window.SOP2_DATA?.table9;
+        const tbody = document.getElementById('sop2Table9Body');
+        const captionEl = document.getElementById('sop2Table9Caption');
+        const snapEl = document.getElementById('sop2Table9Snapshot');
+        const qButtons = Array.from(document.querySelectorAll('[data-t9-quarter]'));
+        if (!rowsAll || !tbody) return;
+
+        const fmt2 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmt3 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        let activeQ = 'Q1';
+
+        function render() {
+            qButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.t9Quarter === activeQ));
+
+            const rows = activeQ === 'ALL'
+                ? rowsAll
+                : rowsAll.filter((r) => r.quarter === activeQ);
+
+            captionEl.textContent = activeQ === 'ALL'
+                ? 'Quarterly Regional Rice Production Variability Ranking, 2005–2024 — All Q1–Q4 (64 Rows)'
+                : `Quarterly Regional Rice Production Variability Ranking, 2005–2024 — ${activeQ} (Ranks 1–16)`;
+
+            tbody.innerHTML = rows.map((r) => {
+                const rankCls = r.rank <= 3 ? 'cell-low' : (r.rank >= 14 ? 'cell-peak' : '');
+                return `
+                    <tr class="${r.rank === 1 ? 'is-peak-row' : ''}">
+                        <td>${r.quarter}</td>
+                        <td class="num ${rankCls}">${r.rank}</td>
+                        <td class="cell-region">${r.region}</td>
+                        <td class="num">${r.n}</td>
+                        <td class="num">${fmt2(r.mean)}</td>
+                        <td class="num">${fmt3(r.sd)}</td>
+                        <td class="num ${rankCls}">${fmt3(r.cv)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (snapEl && activeQ !== 'ALL') {
+                const mostVar = rows[0];
+                const mostStable = rows[rows.length - 1];
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">Most Variable (#1): <strong>${mostVar.region} (${fmt3(mostVar.cv)}%)</strong></span>
+                    <span class="mini-stat-pill">Most Stable (#16): <strong>${mostStable.region} (${fmt3(mostStable.cv)}%)</strong></span>
+                `;
+            } else if (snapEl) {
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">Peak CV Overall: <strong>Region XIII Q1 (41.318%)</strong></span>
+                    <span class="mini-stat-pill">Lowest CV Overall: <strong>Region XII Q3 (7.706%)</strong></span>
+                `;
+            }
+        }
+
+        qButtons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeQ = btn.dataset.t9Quarter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 2 Table 10 (Regional Rice Production Contribution by Quarter)
+    function initSop2Table10() {
+        const data = window.SOP2_DATA;
+        const rowsAll = data?.table10;
+        const thead = document.getElementById('sop2Table10Head');
+        const tbody = document.getElementById('sop2Table10Body');
+        const captionEl = document.getElementById('sop2Table10Caption');
+        const snapEl = document.getElementById('sop2Table10Snapshot');
+        const qButtons = Array.from(document.querySelectorAll('[data-t10-quarter]'));
+        if (!rowsAll || !thead || !tbody) return;
+
+        const fmt3 = (n) => Number(n).toFixed(3);
+        let activeQ = 'Q1';
+
+        function render() {
+            qButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.t10Quarter === activeQ));
+
+            if (activeQ === 'SUMMARY') {
+                captionEl.textContent = 'Regional Mean Contribution (%) Across Quarters, 2005–2024 (16 Regions)';
+                thead.innerHTML = `
+                    <tr>
+                        <th>Region</th>
+                        <th class="num">Q1 Share (%)</th>
+                        <th class="num">Q2 Share (%)</th>
+                        <th class="num">Q3 Share (%)</th>
+                        <th class="num">Q4 Share (%)</th>
+                        <th class="num">4-Quarter Avg (%)</th>
+                    </tr>
+                `;
+
+                const summaryRows = data.regionOrder.map((reg) => {
+                    const shares = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const found = rowsAll.find((r) => r.region === reg && r.quarter === q);
+                        return found ? found.mean : 0;
+                    });
+                    const avg = shares.reduce((s, v) => s + v, 0) / 4;
+                    return { region: reg, shares, avg };
+                });
+
+                const maxAvg = Math.max(...summaryRows.map((r) => r.avg));
+                const minAvg = Math.min(...summaryRows.map((r) => r.avg));
+
+                tbody.innerHTML = summaryRows.map((r) => {
+                    const cls = r.avg === maxAvg ? 'cell-peak' : (r.avg === minAvg ? 'cell-low' : '');
+                    return `
+                        <tr class="${r.avg === maxAvg ? 'is-peak-row' : ''}">
+                            <td class="cell-region">${r.region}</td>
+                            ${r.shares.map((m) => `<td class="num">${fmt3(m)}%</td>`).join('')}
+                            <td class="num ${cls}">${fmt3(r.avg)}%</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const hi = summaryRows.find((r) => r.avg === maxAvg);
+                const lo = summaryRows.find((r) => r.avg === minAvg);
+                if (snapEl) {
+                    snapEl.innerHTML = `
+                        <span class="mini-stat-pill">Top Avg Share: <strong>${hi.region} (${fmt3(hi.avg)}%)</strong></span>
+                        <span class="mini-stat-pill">Lowest Avg Share: <strong>${lo.region} (${fmt3(lo.avg)}%)</strong></span>
+                    `;
+                }
+                return;
+            }
+
+            const rows = activeQ === 'ALL'
+                ? rowsAll
+                : rowsAll.filter((r) => r.quarter === activeQ);
+
+            captionEl.textContent = activeQ === 'ALL'
+                ? 'Summary of Regional Rice Production Contribution by Quarter, 2005–2024 — All Q1–Q4 (64 Rows)'
+                : `Summary of Regional Rice Production Contribution by Quarter, 2005–2024 — ${activeQ} (16 Regions)`;
+
+            thead.innerHTML = `
+                <tr>
+                    <th>Quarter</th>
+                    <th>Region</th>
+                    <th class="num">N</th>
+                    <th class="num">Mean Contribution (%)</th>
+                    <th class="num">Median Contribution (%)</th>
+                    <th class="num">SD (%)</th>
+                    <th class="num">Minimum (%)</th>
+                    <th class="num">Maximum (%)</th>
+                </tr>
+            `;
+
+            const maxMean = Math.max(...rows.map((r) => r.mean));
+            const minMean = Math.min(...rows.map((r) => r.mean));
+
+            tbody.innerHTML = rows.map((r) => {
+                const cls = r.mean === maxMean ? 'cell-peak' : (r.mean === minMean ? 'cell-low' : '');
+                return `
+                    <tr class="${r.mean === maxMean ? 'is-peak-row' : ''}">
+                        <td>${r.quarter}</td>
+                        <td class="cell-region">${r.region}</td>
+                        <td class="num">${r.n}</td>
+                        <td class="num ${cls}">${fmt3(r.mean)}</td>
+                        <td class="num">${fmt3(r.median)}</td>
+                        <td class="num">${fmt3(r.sd)}</td>
+                        <td class="num">${fmt3(r.min)}</td>
+                        <td class="num">${fmt3(r.max)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const hi = rows.find((r) => r.mean === maxMean);
+            const lo = rows.find((r) => r.mean === minMean);
+            if (snapEl) {
+                snapEl.innerHTML = `
+                    <span class="mini-stat-pill">Top Share: <strong>${hi.region} (${fmt3(hi.mean)}%)</strong></span>
+                    <span class="mini-stat-pill">Lowest Share: <strong>${lo.region} (${fmt3(lo.mean)}%)</strong></span>
+                `;
+            }
+        }
+
+        qButtons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeQ = btn.dataset.t10Quarter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 2 Table 11 (Quarterly Production Summary Across the 16 Regions)
+    function initSop2Table11() {
+        const rows = window.SOP2_DATA?.table11;
+        const tbody = document.querySelector('#sop2Table11 tbody');
+        if (!rows || !tbody) return;
+
+        const fmt1 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const maxMean = Math.max(...rows.map((r) => r.mean));
+        const minMean = Math.min(...rows.map((r) => r.mean));
+
+        tbody.innerHTML = rows.map((r) => {
+            const meanCls = r.mean === maxMean ? 'cell-peak' : (r.mean === minMean ? 'cell-low' : '');
+            return `
+                <tr class="${r.mean === maxMean ? 'is-peak-row' : ''}">
+                    <td class="cell-region">${r.quarter}</td>
+                    <td class="num ${meanCls}">${fmt1(r.mean)}</td>
+                    <td class="num">${fmt1(r.median)}</td>
+                    <td class="num">${fmt1(r.min)}</td>
+                    <td class="num">${fmt1(r.max)}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // Initialize Deck
+    initSop1();
+    initSop1Table3();
+    initSop1Table4();
+    initSop1Table5();
+    initSop1Table6();
+    initSop2Table7();
+    initSop2Table8();
+    initSop2Table9();
+    initSop2Table10();
+    initSop2Table11();
+    window.initSop1Charts?.();
+    window.initSop1StlSummaryChart?.();
+    window.initSop1AnomalyChart?.();
+    window.initSop2Heatmap?.();
+    buildDrawer();
+    initFromHash();
+    updateSlideClasses();
+    applyZoomToSlides();
+    updateUI();
+})();
