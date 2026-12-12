@@ -1185,6 +1185,608 @@
         }).join('');
     }
 
+    // Initialize SOP 3 Quarterly Descriptive Statistics (unnumbered table)
+    function initSop3QuarterlyStats() {
+        const rowsAll = window.SOP3_DATA?.quarterlyDescriptiveStats;
+        const tbody = document.getElementById('sop3QStatsBody');
+        const filterBtns = Array.from(document.querySelectorAll('[data-s3-var]'));
+        if (!rowsAll || !tbody) return;
+
+        let activeFilter = 'all';
+
+        function render() {
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3Var === activeFilter));
+            const rows = activeFilter === 'all' ? rowsAll : rowsAll.filter((r) => r.key === activeFilter);
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="cell-region">${r.variable}</td>
+                    <td>${r.quarter}</td>
+                    <td class="num">${r.n}</td>
+                    <td class="num">${r.min}</td>
+                    <td class="num">${r.q1}</td>
+                    <td class="num">${r.median}</td>
+                    <td class="num cell-peak">${r.mean}</td>
+                    <td class="num">${r.q3}</td>
+                    <td class="num">${r.max}</td>
+                    <td class="num">${r.sd}</td>
+                </tr>
+            `).join('');
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.s3Var;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 3 Table 12: Consolidated Seasonal Trend Summary
+    function initSop3Table12() {
+        const rows = window.SOP3_DATA?.table12ConsolidatedTrends;
+        const tbody = document.getElementById('sop3Table12Body');
+        if (!rows || !tbody) return;
+
+        tbody.innerHTML = rows.map((r) => `
+            <tr>
+                <td class="cell-region">${r.variable}</td>
+                <td class="num">${r.total}</td>
+                <td class="num">${r.increasing}</td>
+                <td class="num">${r.decreasing}</td>
+                <td class="num">${r.rawSig}</td>
+                <td class="num cell-peak">${r.bhSig}</td>
+                <td class="num">${r.nonSigBh}</td>
+                <td class="num">${r.minSlope}</td>
+                <td class="num">${r.maxSlope}</td>
+                <td class="num cell-peak">${r.medianSlope}</td>
+            </tr>
+        `).join('');
+    }
+
+    // Initialize SOP 3 Seasonal Mann-Kendall & Sen's Slope Results (unnumbered table)
+    function initSop3SmkResults() {
+        const rowsAll = window.SOP3_DATA?.seasonalMannKendallResults;
+        const tbody = document.getElementById('sop3SmkBody');
+        const countEl = document.getElementById('sop3SmkCount');
+        const filterBtns = Array.from(document.querySelectorAll('[data-s3-smk]'));
+        if (!rowsAll || !tbody) return;
+
+        if (countEl) countEl.textContent = String(rowsAll.length);
+        let activeFilter = 'all';
+
+        function render() {
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3Smk === activeFilter));
+            const rows = activeFilter === 'all' ? rowsAll : rowsAll.filter((r) => r.key === activeFilter);
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;opacity:0.78;">No rows loaded yet for this variable — upload the remaining table screenshots to populate.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="cell-region">${r.variable}</td>
+                    <td class="cell-region">${r.region}</td>
+                    <td class="num">${r.observations}</td>
+                    <td class="num">${r.years}</td>
+                    <td class="num">${r.yearMin}</td>
+                    <td class="num">${r.yearMax}</td>
+                    <td class="num">${r.s}</td>
+                    <td class="num">${r.varS}</td>
+                    <td class="num">${r.z}</td>
+                    <td class="num">${r.pValue}</td>
+                    <td class="num cell-peak">${r.senSlope}</td>
+                    <td class="num">${r.pBh}</td>
+                    <td>${r.sigRaw}</td>
+                    <td>${r.sigBh}</td>
+                    <td>${r.direction}</td>
+                </tr>
+            `).join('');
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.s3Smk;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 3 Quarter-Specific Mann-Kendall & Sen's Slope Results (unnumbered table)
+    function initSop3QmkResults() {
+        const rowsAll = window.SOP3_DATA?.quarterSpecificMannKendallResults;
+        const tbody = document.getElementById('sop3QmkBody');
+        const showingEl = document.getElementById('sop3QmkShowing');
+        const varBtns = Array.from(document.querySelectorAll('[data-s3-qmk-var]'));
+        const qBtns = Array.from(document.querySelectorAll('[data-s3-qmk-q]'));
+        if (!rowsAll || !tbody) return;
+
+        let activeVar = 'all';
+        let activeQ = 'all';
+
+        function render() {
+            varBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3QmkVar === activeVar));
+            qBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3QmkQ === activeQ));
+            const rows = rowsAll.filter((r) => (activeVar === 'all' || r.key === activeVar) && (activeQ === 'all' || r.quarter === activeQ));
+            if (showingEl) showingEl.textContent = String(rows.length);
+
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="cell-region">${r.variable}</td>
+                    <td class="cell-region">${r.region}</td>
+                    <td>${r.quarter}</td>
+                    <td>${r.unit}</td>
+                    <td class="num">${r.n}</td>
+                    <td class="num">${r.firstYear}</td>
+                    <td class="num">${r.lastYear}</td>
+                    <td class="num">${r.tau}</td>
+                    <td class="num">${r.s}</td>
+                    <td class="num">${r.varS}</td>
+                    <td class="num">${r.pValue}</td>
+                    <td class="num">${r.pBh}</td>
+                    <td class="num cell-peak">${r.senSlope}</td>
+                    <td class="num">${r.ciLower}</td>
+                    <td class="num">${r.ciUpper}</td>
+                    <td>${r.direction}</td>
+                    <td>${r.sigRaw}</td>
+                    <td>${r.sigBh}</td>
+                </tr>
+            `).join('');
+        }
+
+        varBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeVar = btn.dataset.s3QmkVar;
+                render();
+            });
+        });
+
+        qBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeQ = btn.dataset.s3QmkQ;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 3 Autocorrelation Diagnostics & Hamed-Rao Sensitivity (#sop3-autocorr-hr)
+    function initSop3AutocorrHamedRao() {
+        const d = window.SOP3_DATA;
+        const card = document.getElementById('sop3-autocorr-hr');
+        if (!d || !card) return;
+
+        const stage = card.querySelector('[data-role="s3ac-stage"]');
+        const caption = card.querySelector('[data-role="s3ac-caption"]');
+        const filterGroup = card.querySelector('[data-role="s3ac-filter-group"]');
+        const viewBtns = Array.from(card.querySelectorAll('[data-s3ac-view]'));
+        const filterBtns = Array.from(card.querySelectorAll('[data-s3ac-filter]'));
+        if (!stage) return;
+
+        let activeView = 'ac_flagged'; // 'ac_flagged' | 'hr_summary' | 'hr_full'
+        let activeFilter = 'changed';
+
+        function render() {
+            viewBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3acView === activeView));
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3acFilter === activeFilter));
+            if (filterGroup) filterGroup.hidden = activeView !== 'hr_full';
+
+            if (activeView === 'ac_flagged') {
+                if (caption) caption.textContent = 'Autocorrelation Diagnostics by Variable & Ljung–Box Flagged Series (21/256 Series)';
+                stage.innerHTML = `
+                    <table class="data-table data-table--compact" style="margin-bottom:14px;">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th class="num">Total Series</th>
+                                <th class="num">Ljung–Box p &lt; 0.05</th>
+                                <th class="num">Available</th>
+                                <th class="num">Median |ACF1|</th>
+                                <th class="num">Max |ACF1|</th>
+                                <th class="num">Median |ACF2|</th>
+                                <th class="num">Median |ACF3|</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.autocorrSummary.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.variable}</td>
+                                    <td class="num">${r.totalSeries}</td>
+                                    <td class="num cell-peak">${r.lbBelow005}</td>
+                                    <td class="num">${r.lbAvailable}</td>
+                                    <td class="num">${r.medAbsAcf1}</td>
+                                    <td class="num">${r.maxAbsAcf1}</td>
+                                    <td class="num">${r.medAbsAcf2}</td>
+                                    <td class="num">${r.medAbsAcf3}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <table class="data-table data-table--compact">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th>Region</th>
+                                <th>Quarter</th>
+                                <th class="num">Residual SD</th>
+                                <th class="num">ACF Lag 1</th>
+                                <th class="num">ACF Lag 2</th>
+                                <th class="num">ACF Lag 3</th>
+                                <th class="num">Ljung–Box Q</th>
+                                <th class="num">Ljung–Box p</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.autocorrFlagged.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.variable}</td>
+                                    <td class="cell-region">${r.region}</td>
+                                    <td>${r.quarter}</td>
+                                    <td class="num">${r.residualSd}</td>
+                                    <td class="num">${r.acf1}</td>
+                                    <td class="num">${r.acf2}</td>
+                                    <td class="num">${r.acf3}</td>
+                                    <td class="num">${r.lbStat}</td>
+                                    <td class="num cell-peak">${r.lbP}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                return;
+            }
+
+            if (activeView === 'hr_summary') {
+                if (caption) caption.textContent = 'Original vs. Hamed–Rao Trend Comparison Summary & Rice Production Sensitivity Spotlight';
+                stage.innerHTML = `
+                    <table class="data-table data-table--compact" style="margin-bottom:14px;">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th class="num">Total</th>
+                                <th class="num">Valid</th>
+                                <th class="num">Invalid</th>
+                                <th class="num">Orig. BH Sig.</th>
+                                <th class="num">Hamed–Rao BH Sig.</th>
+                                <th class="num">Sig. in Both</th>
+                                <th class="num">Lost Sig.</th>
+                                <th class="num">Sig. After Corr.</th>
+                                <th class="num">Non-Sig. Both</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.hamedRaoSummary.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.variable}</td>
+                                    <td class="num">${r.totalSeries}</td>
+                                    <td class="num">${r.validSeries}</td>
+                                    <td class="num">${r.invalidSeries}</td>
+                                    <td class="num">${r.origBhSig}</td>
+                                    <td class="num cell-peak">${r.corrBhSig}</td>
+                                    <td class="num">${r.sigInBoth}</td>
+                                    <td class="num">${r.lostSig}</td>
+                                    <td class="num">${r.gainedSig}</td>
+                                    <td class="num">${r.nonSigBoth}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <table class="data-table data-table--compact">
+                        <thead>
+                            <tr>
+                                <th>Rice Spotlight Region</th>
+                                <th>Quarter</th>
+                                <th class="num">ACF Lag 1</th>
+                                <th class="num">LB p</th>
+                                <th class="num">LB p<sub>BH</sub></th>
+                                <th class="num">Orig. p</th>
+                                <th class="num">HR Corr. p</th>
+                                <th class="num">HR Corr. p<sub>BH</sub></th>
+                                <th class="num">Sen's Slope</th>
+                                <th>HR BH Sig.</th>
+                                <th>Sensitivity Outcome</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.riceHamedRaoSpotlight.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.region}</td>
+                                    <td>${r.quarter}</td>
+                                    <td class="num">${r.acf1}</td>
+                                    <td class="num">${r.lbP}</td>
+                                    <td class="num">${r.lbPBh}</td>
+                                    <td class="num">${r.origP}</td>
+                                    <td class="num">${r.corrP}</td>
+                                    <td class="num cell-peak">${r.corrPBh}</td>
+                                    <td class="num">${r.senSlope}</td>
+                                    <td>${r.corrSigBh}</td>
+                                    <td>${r.outcome}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                return;
+            }
+
+            const rows = d.hamedRaoComparison.filter((r) => {
+                if (activeFilter === 'changed') return r.changed;
+                if (activeFilter === 'all') return true;
+                return r.key === activeFilter;
+            });
+            if (caption) caption.textContent = `Original vs. Hamed–Rao Corrected Mann–Kendall Comparison (${rows.length} Series)`;
+            stage.innerHTML = `
+                <table class="data-table data-table--compact">
+                    <thead>
+                        <tr>
+                            <th>Variable</th>
+                            <th>Region</th>
+                            <th>Q</th>
+                            <th class="num">Orig &tau;</th>
+                            <th class="num">Orig p<sub>BH</sub></th>
+                            <th>Orig BH</th>
+                            <th class="num">HR Z</th>
+                            <th class="num">HR p</th>
+                            <th class="num">HR p<sub>BH</sub></th>
+                            <th class="num">Eff. n Ratio</th>
+                            <th>HR BH</th>
+                            <th>Comparison</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map((r) => `
+                            <tr>
+                                <td class="cell-region">${r.variable}</td>
+                                <td class="cell-region">${r.region}</td>
+                                <td>${r.quarter}</td>
+                                <td class="num">${r.origTau}</td>
+                                <td class="num">${r.origPBh}</td>
+                                <td>${r.origSigBh}</td>
+                                <td class="num">${r.corrZ}</td>
+                                <td class="num">${r.corrP}</td>
+                                <td class="num cell-peak">${r.corrPBh}</td>
+                                <td class="num">${r.effRatio}</td>
+                                <td>${r.corrSigBh}</td>
+                                <td>${r.comparison}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        viewBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeView = btn.dataset.s3acView;
+                render();
+            });
+        });
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.s3acFilter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 3 Benjamini-Hochberg Adjustment (#sop3-bh)
+    function initSop3BhAdjustment() {
+        const d = window.SOP3_DATA;
+        const card = document.getElementById('sop3-bh');
+        if (!d || !card) return;
+
+        const stage = card.querySelector('[data-role="s3bh-stage"]');
+        const caption = card.querySelector('[data-role="s3bh-caption"]');
+        const filterGroup = card.querySelector('[data-role="s3bh-filter-group"]');
+        const viewBtns = Array.from(card.querySelectorAll('[data-s3bh-view]'));
+        const filterBtns = Array.from(card.querySelectorAll('[data-s3bh-filter]'));
+        if (!stage) return;
+
+        let activeView = 'summary'; // 'summary' | 'full'
+        let activeFilter = 'bhSig';
+
+        function render() {
+            viewBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3bhView === activeView));
+            filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3bhFilter === activeFilter));
+            if (filterGroup) filterGroup.hidden = activeView !== 'full';
+
+            if (activeView === 'summary') {
+                if (caption) caption.textContent = 'Benjamini–Hochberg (BH) Multiple-Testing Adjustment — Autocorrelation Summary & Raw Flagged Series (21)';
+                const flaggedBh = d.autocorrBhFull.filter((r) => r.rawSig);
+                stage.innerHTML = `
+                    <table class="data-table data-table--compact" style="margin-bottom:14px;">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th class="num">Total Series</th>
+                                <th class="num">Raw p &lt; 0.05</th>
+                                <th class="num">BH-Adjusted p &lt; 0.05</th>
+                                <th class="num">Median |ACF1|</th>
+                                <th class="num">Max |ACF1|</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${d.autocorrBhSummary.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.variable}</td>
+                                    <td class="num">${r.totalSeries}</td>
+                                    <td class="num">${r.rawBelow005}</td>
+                                    <td class="num cell-peak">${r.bhBelow005}</td>
+                                    <td class="num">${r.medAbsAcf1}</td>
+                                    <td class="num">${r.maxAbsAcf1}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <table class="data-table data-table--compact">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th>Region</th>
+                                <th>Quarter</th>
+                                <th class="num">ACF Lag 1</th>
+                                <th class="num">Ljung–Box Q</th>
+                                <th class="num">Raw Ljung–Box p</th>
+                                <th class="num">BH-Adjusted p</th>
+                                <th>Post-BH Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${flaggedBh.map((r) => `
+                                <tr>
+                                    <td class="cell-region">${r.variable}</td>
+                                    <td class="cell-region">${r.region}</td>
+                                    <td>${r.quarter}</td>
+                                    <td class="num">${r.acf1}</td>
+                                    <td class="num">${r.lbStat}</td>
+                                    <td class="num">${r.lbP}</td>
+                                    <td class="num cell-peak">${r.lbPBh}</td>
+                                    <td>${r.bhSig ? 'Significant (p_BH < 0.05)' : 'Not significant after BH'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                return;
+            }
+
+            const rows = d.autocorrBhFull.filter((r) => {
+                if (activeFilter === 'bhSig') return r.bhSig;
+                if (activeFilter === 'rawSig') return r.rawSig;
+                if (activeFilter === 'all') return true;
+                return r.key === activeFilter;
+            });
+            if (caption) caption.textContent = `BH-Adjusted Ljung–Box Autocorrelation Diagnostics (${rows.length} Series)`;
+            stage.innerHTML = `
+                <table class="data-table data-table--compact">
+                    <thead>
+                        <tr>
+                            <th>Variable</th>
+                            <th>Region</th>
+                            <th>Quarter</th>
+                            <th class="num">n</th>
+                            <th class="num">Residual SD</th>
+                            <th class="num">ACF1</th>
+                            <th class="num">ACF2</th>
+                            <th class="num">ACF3</th>
+                            <th class="num">Ljung–Box Q</th>
+                            <th class="num">Raw p</th>
+                            <th class="num">BH-Adjusted p</th>
+                            <th>BH Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map((r) => `
+                            <tr>
+                                <td class="cell-region">${r.variable}</td>
+                                <td class="cell-region">${r.region}</td>
+                                <td>${r.quarter}</td>
+                                <td class="num">${r.n}</td>
+                                <td class="num">${r.residualSd}</td>
+                                <td class="num">${r.acf1}</td>
+                                <td class="num">${r.acf2}</td>
+                                <td class="num">${r.acf3}</td>
+                                <td class="num">${r.lbStat}</td>
+                                <td class="num">${r.lbP}</td>
+                                <td class="num cell-peak">${r.lbPBh}</td>
+                                <td>${r.bhSig ? 'Significant' : 'Not significant'}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        viewBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeView = btn.dataset.s3bhView;
+                render();
+            });
+        });
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeFilter = btn.dataset.s3bhFilter;
+                render();
+            });
+        });
+
+        render();
+    }
+
+    // Initialize SOP 4 Tables (Tables 4.1 - 4.9 in exact report order)
+    function initSop4Tables() {
+        const tables = window.SOP4_DATA?.tables;
+        if (!tables || tables.length < 9) return;
+
+        const renderGeneric = (tblIdx, headId, bodyId, numStartCol = 1, filterFn = null) => {
+            const tbl = tables[tblIdx];
+            const thead = document.getElementById(headId);
+            const tbody = document.getElementById(bodyId);
+            if (!tbl || !thead || !tbody) return;
+            thead.innerHTML = `<tr>${tbl.headers.map((h, i) => `<th class="${i >= numStartCol ? 'num' : ''}">${h}</th>`).join('')}</tr>`;
+            const rows = filterFn ? tbl.rows.filter(filterFn) : tbl.rows;
+            tbody.innerHTML = rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i === 0 ? 'cell-region' : ''} ${i >= numStartCol ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('');
+        };
+
+        renderGeneric(0, 'sop4T41Head', 'sop4T41Body', 1);
+        renderGeneric(1, 'sop4T42Head', 'sop4T42Body', 2);
+        renderGeneric(2, 'sop4T43Head', 'sop4T43Body', 1);
+        renderGeneric(4, 'sop4T45Head', 'sop4T45Body', 2);
+        renderGeneric(5, 'sop4T46Head', 'sop4T46Body', 2);
+        renderGeneric(6, 'sop4T47Head', 'sop4T47Body', 1);
+        renderGeneric(7, 'sop4T48Head', 'sop4T48Body', 1);
+        renderGeneric(8, 'sop4T49Head', 'sop4T49Body', 1);
+
+        // Table 4.4 with Variable + KNN filters (32 rows)
+        const t44 = tables[3];
+        const t44Head = document.getElementById('sop4T44Head');
+        const t44Body = document.getElementById('sop4T44Body');
+        const t44VarBtns = Array.from(document.querySelectorAll('[data-s44-var]'));
+        const t44KnnBtns = Array.from(document.querySelectorAll('[data-s44-knn]'));
+        if (t44 && t44Head && t44Body) {
+            let vFilter = 'all';
+            let kFilter = 'all';
+            t44Head.innerHTML = `<tr>${t44.headers.map((h, i) => `<th class="${i >= 3 ? 'num' : ''}">${h}</th>`).join('')}</tr>`;
+
+            const render44 = () => {
+                t44VarBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s44Var === vFilter));
+                t44KnnBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s44Knn === kFilter));
+                const filtered = t44.rows.filter((r) => {
+                    const vk = r[0].toLowerCase().includes('rice') ? 'rice' : r[0].toLowerCase();
+                    return (vFilter === 'all' || vk === vFilter) && (kFilter === 'all' || r[1].toUpperCase() === kFilter);
+                });
+                t44Body.innerHTML = filtered.map((r) => `<tr>${r.map((c, i) => `<td class="${i === 0 ? 'cell-region' : ''} ${i >= 3 ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('');
+            };
+
+            t44VarBtns.forEach((btn) => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                vFilter = btn.dataset.s44Var;
+                render44();
+            }));
+            t44KnnBtns.forEach((btn) => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                kFilter = btn.dataset.s44Knn;
+                render44();
+            }));
+            render44();
+        }
+    }
+
     // Initialize Deck
     initSop1();
     initSop1Table3();
@@ -1196,10 +1798,22 @@
     initSop2Table9();
     initSop2Table10();
     initSop2Table11();
+    initSop3QuarterlyStats();
+    initSop3Table12();
+    initSop3SmkResults();
+    initSop3QmkResults();
+    initSop3AutocorrHamedRao();
+    initSop3BhAdjustment();
+    initSop4Tables();
     window.initSop1Charts?.();
     window.initSop1StlSummaryChart?.();
     window.initSop1AnomalyChart?.();
     window.initSop2Heatmap?.();
+    window.initSop3QmkChart?.();
+    window.initSop4Fig45?.();
+    window.initSop4Fig46?.();
+    window.initSop4LisaMaps?.();
+    window.initSop5?.();
     buildDrawer();
     initFromHash();
     updateSlideClasses();
