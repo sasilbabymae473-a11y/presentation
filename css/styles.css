@@ -761,7 +761,7 @@ html, body {
 }
 
 .sop1-scroll-area {
-    padding: 4px 8px 18px 2px;
+    padding: 8px 8px 18px 4px;
     display: flex;
     flex-direction: column;
     gap: clamp(24px, 3.6vh, 36px);
@@ -1063,7 +1063,7 @@ html, body {
 
 .expandable-card.is-card-focused {
     position: fixed;
-    inset: clamp(26px, 4.5vh, 52px) clamp(28px, 4.5vw, 68px) clamp(74px, 8.5vh, 92px);
+    inset: clamp(32px, 4.2vh, 46px) clamp(12px, 1.5vw, 24px) clamp(58px, 6.8vh, 72px);
     z-index: 960;
     margin-top: 0;
     opacity: 1 !important;
@@ -1071,10 +1071,10 @@ html, body {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    overflow: hidden;
+    overflow: visible;
     background: linear-gradient(145deg, rgba(28, 62, 98, 0.98), rgba(16, 39, 64, 0.99));
     border-color: rgba(255, 255, 255, 0.78);
-    padding: clamp(36px, 5vh, 48px) clamp(24px, 3vw, 40px) clamp(20px, 3vh, 30px);
+    padding: clamp(26px, 3.5vh, 36px) clamp(16px, 1.8vw, 24px) clamp(12px, 1.8vh, 18px);
     animation: cardFocusIn 260ms var(--ease-slide) forwards;
 }
 
@@ -1086,22 +1086,23 @@ html, body {
 }
 
 body.is-presenting .expandable-card.is-card-focused {
-    bottom: clamp(26px, 4.5vh, 52px);
+    bottom: clamp(16px, 2.2vh, 26px);
 }
 
 .expandable-card.is-card-focused .table-scroll {
     flex: 1;
     min-height: 0;
+    max-height: none;
 }
 
 .expandable-card.is-card-focused .data-table th,
 .expandable-card.is-card-focused .data-table td {
-    padding: clamp(7px, 1vh, 11px) 14px;
-    font-size: clamp(0.84rem, 1vw, 0.98rem);
+    padding: clamp(5px, 0.72vh, 8px) 11px;
+    font-size: clamp(0.8rem, 0.94vw, 0.94rem);
 }
 
 .expandable-card.is-card-focused .table-caption {
-    font-size: clamp(1.05rem, 1.35vw, 1.32rem);
+    font-size: clamp(0.98rem, 1.25vw, 1.22rem);
 }
 
 .expandable-card.is-card-focused .snapshot-item {
@@ -1217,7 +1218,8 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .expandable-card.is-card-focused .sop1-chart-stage {
-    flex: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1230,8 +1232,9 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .expandable-card.is-card-focused .combined-chart-wrap {
+    flex: 1 1 0%;
     height: 100%;
-    min-height: 360px;
+    min-height: 0;
 }
 
 .stl-dumbbell-wrap {
@@ -1240,8 +1243,9 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .expandable-card.is-card-focused .stl-dumbbell-wrap {
+    flex: 1 1 0%;
     height: 100%;
-    min-height: 410px;
+    min-height: 0;
 }
 
 .stl-dumb-row:hover rect {
@@ -1528,14 +1532,27 @@ body.is-presenting .expandable-card.is-card-focused {
     border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.expandable-card.is-card-focused .hm-grid-2x2 {
+    flex: 1 1 0%;
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+}
+
+.expandable-card.is-card-focused .hm-panel {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+}
+
 .hm-single-wrap {
     width: 100%;
     height: clamp(320px, 48vh, 430px);
 }
 
 .expandable-card.is-card-focused .hm-single-wrap {
-    height: 100%;
-    min-height: 400px;
+    flex: 1 1 0%;
+    height: 100% !important;
+    min-height: 0;
 }
 
 .hm-svg {
@@ -1577,6 +1594,35 @@ body.is-presenting .expandable-card.is-card-focused {
 
 .lisa-map-panel--single {
     height: clamp(320px, 50vh, 430px);
+}
+
+.expandable-card.is-card-focused .lisa-map-4grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.expandable-card.is-card-focused .lisa-map-split {
+    flex: 1 1 0%;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.expandable-card.is-card-focused .lisa-map-panel,
+.expandable-card.is-card-focused .lisa-map-panel--single {
+    height: 100%;
+    min-height: 0;
+}
+
+.expandable-card.is-card-focused .lisa-map-sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.expandable-card.is-card-focused .lisa-map-sidebar .table-scroll {
+    max-height: none !important;
+    flex: 1;
 }
 
 .s4m-region:hover {
