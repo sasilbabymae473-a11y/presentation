@@ -2017,20 +2017,367 @@
         `).join('');
     }
 
-    // Initialize SOP 3 Seasonal Mann-Kendall & Sen's Slope Results (unnumbered table)
+    const PH_TO_SOP3 = {
+        BARMM: 'BARMM',
+        CAR: 'CAR',
+        CALABARZON: 'REGION IV-A',
+        MIMAROPA: 'REGION IV-B',
+        'Region I': 'REGION I',
+        'Region II': 'REGION II',
+        'Region III': 'REGION III',
+        'Region V': 'REGION V',
+        'Region VI': 'REGION VI',
+        'Region VII': 'REGION VII',
+        'Region VIII': 'REGION VIII',
+        'Region IX': 'REGION IX',
+        'Region X': 'REGION X',
+        'Region XI': 'REGION XI',
+        'Region XII': 'REGION XII',
+        'Region XIII': 'REGION XIII'
+    };
+    const SOP3_VAR_META = {
+        tmax: { label: 'TMAX', shortUnit: '°C/yr', unit: 'degrees C' },
+        tmin: { label: 'TMIN', shortUnit: '°C/yr', unit: 'degrees C' },
+        rainfall: { label: 'Rainfall', shortUnit: 'mm/yr', unit: 'mm' },
+        rice: { label: 'Rice Production', shortUnit: 'MT/yr', unit: 'metric tons' }
+    };
+
+    function fmtSop3SlopeBadge(varKey, senSlope, isSigBh, isSingleRegion) {
+        const num = parseFloat(senSlope);
+        const sigStar = isSigBh ? '*' : '';
+        if (!Number.isFinite(num)) return `${senSlope}${sigStar}`;
+        const sign = num > 0 ? '+' : '';
+        if (isSingleRegion) {
+            return `${sign}${senSlope}${sigStar}`;
+        }
+        if (varKey === 'rice') {
+            if (Math.abs(num) >= 1000) return `${sign}${(num / 1000).toFixed(1)}k${sigStar}`;
+            return `${sign}${Math.round(num)}${sigStar}`;
+        }
+        if (varKey === 'rainfall') {
+            return `${sign}${num.toFixed(1)}${sigStar}`;
+        }
+        return `${sign}${num.toFixed(3)}${sigStar}`;
+    }
+
+    // Initialize SOP 3 Seasonal Mann-Kendall & Sen's Slope Results (unnumbered table + Visual Map)
     function initSop3SmkResults() {
         const rowsAll = window.SOP3_DATA?.seasonalMannKendallResults;
+        const card = document.getElementById('sop3-smk');
         const tbody = document.getElementById('sop3SmkBody');
         const countEl = document.getElementById('sop3SmkCount');
+        const tableWrap = card?.querySelector('[data-role="s3-smk-table-wrap"]');
+        const mapStage = card?.querySelector('[data-role="s3-smk-map-stage"]');
+        const captionEl = card?.querySelector('[data-role="s3-smk-caption"]');
+        const viewBtns = Array.from(document.querySelectorAll('[data-s3-smk-view]'));
         const filterBtns = Array.from(document.querySelectorAll('[data-s3-smk]'));
         if (!rowsAll || !tbody) return;
 
         if (countEl) countEl.textContent = String(rowsAll.length);
+        const VAR_ORDER = ['rainfall', 'rice', 'tmax', 'tmin'];
+        const rowIndex = new Map();
+        rowsAll.forEach((r) => {
+            rowIndex.set(`${r.key}|${r.region}`, r);
+        });
+
+        let activeView = 'table';
         let activeFilter = 'all';
+        let selectedGeoRegion = 'ALL';
+
+        function buildS3SmkPanelSvg(varKey, compact) {
+            const geo = window.PH_REGION_MAP;
+            const meta = SOP3_VAR_META[varKey];
+            if (!geo || !meta) return '';
+
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const entries = isSingleRegion
+                ? [[selectedGeoRegion, geo.regions[selectedGeoRegion]]]
+                : Object.entries(geo.regions);
+            const vb = isSingleRegion
+                ? getPathBBox(geo.regions[selectedGeoRegion].d)
+                : { x: 0, y: 0, w: geo.width, h: geo.height };
+            const scale = Math.max(vb.w / geo.width, vb.h / geo.height);
+
+            const paths = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP3[geoName] || geoName;
+                const rec = rowIndex.get(`${varKey}|${sopName}`);
+                if (!rec) return '';
+                const fill = isSingleRegion ? '#25507d' : '#1b3a5c';
+                const stroke = isSingleRegion ? '#ffffff' : '#8ec5fc';
+                const sw = (isSingleRegion ? 1.8 : 0.9) * scale;
+                return `
+                    <path class="s3-smk-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-var="${varKey}"
+                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}"
+                        stroke-linejoin="round" style="cursor:pointer;"/>
+                `;
+            }).join('');
+
+            const labels = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP3[geoName] || geoName;
+                const rec = rowIndex.get(`${varKey}|${sopName}`);
+                if (!rec) return '';
+                const shortName = isSingleRegion ? sopName : (PH_SHORT_REG[geoName] || geoName);
+                const valLabel = fmtSop3SlopeBadge(varKey, rec.senSlope, rec.sigBh === 'TRUE', isSingleRegion);
+                const fsName = (isSingleRegion ? (compact ? 13.5 : 15.5) : (compact ? 9.5 : 10.6)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 12.5 : 14.5) : (compact ? 8.6 : 9.6)) * scale;
+                const dy = (isSingleRegion ? 8.5 : 5.8) * scale;
+                const lStroke = (isSingleRegion ? 3.8 : 3.0) * scale;
+                return `
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
+                    <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
+                `;
+            }).join('');
+
+            const areaTitle = isSingleRegion ? (PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+            return `
+                <div class="t2-map-panel-head">
+                    <div>
+                        <div class="t2-map-panel-title">${meta.label} (${meta.shortUnit})</div>
+                        <div class="t2-map-panel-sub">${areaTitle} &bull; Seasonal Sen&rsquo;s slope (* BH = TRUE)</div>
+                    </div>
+                    ${isSingleRegion && !compact ? '<button type="button" class="t2-map-back-btn" data-role="s3-smk-all-btn">&larr; All 16 Regions</button>' : ''}
+                </div>
+                <div class="t2-map-svg-wrap">
+                    <svg class="hm-svg" viewBox="${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine Seasonal MK map for ${areaTitle} ${meta.label}">
+                        ${paths}
+                        ${labels}
+                    </svg>
+                </div>
+            `;
+        }
+
+        function wireS3SmkMapEvents() {
+            if (!mapStage) return;
+            const backBtns = mapStage.querySelectorAll('[data-role="s3-smk-all-btn"]');
+            backBtns.forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = 'ALL';
+                    hideSharedTooltip();
+                    render();
+                });
+            });
+
+            const regSelect = mapStage.querySelector('[data-role="s3-smk-region-select"]');
+            if (regSelect) {
+                ['pointerdown', 'mousedown', 'click'].forEach((evtName) => {
+                    regSelect.addEventListener(evtName, (e) => e.stopPropagation());
+                });
+                regSelect.addEventListener('change', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = regSelect.value;
+                    hideSharedTooltip();
+                    render();
+                });
+            }
+
+            const pickRows = mapStage.querySelectorAll('.s3-smk-pick-row');
+            pickRows.forEach((row) => {
+                row.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const gKey = row.dataset.geo;
+                    if (gKey && window.PH_REGION_MAP?.regions[gKey]) {
+                        selectedGeoRegion = gKey;
+                        hideSharedTooltip();
+                        render();
+                    }
+                });
+            });
+
+            const mapRegions = mapStage.querySelectorAll('.s3-smk-map-region');
+            mapRegions.forEach((path) => {
+                path.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const gKey = path.dataset.geo;
+                    if (!gKey) return;
+                    selectedGeoRegion = selectedGeoRegion === gKey ? 'ALL' : gKey;
+                    hideSharedTooltip();
+                    render();
+                });
+                path.addEventListener('mousemove', (e) => {
+                    const gKey = path.dataset.geo;
+                    const sName = path.dataset.sop || (PH_TO_SOP3[gKey] || gKey);
+                    const vKey = path.dataset.var;
+                    const r = rowIndex.get(`${vKey}|${sName}`);
+                    if (!r) return;
+                    const meta = SOP3_VAR_META[vKey];
+                    const isSigBh = r.sigBh === 'TRUE';
+                    const sigStyle = isSigBh ? 'color:#6ee7b7;font-weight:700;' : 'color:#cbd5e1;';
+                    showSharedTooltip(e.clientX, e.clientY, `
+                        <div class="tt-head">${r.region} &mdash; ${meta.label}</div>
+                        <div class="tt-row"><span>Seasonal Sen&rsquo;s slope (${meta.unit}/yr):</span><strong>${r.senSlope}</strong></div>
+                        <div class="tt-row"><span>S / varS:</span><strong>${r.s} / ${r.varS}</strong></div>
+                        <div class="tt-row"><span>z-statistic:</span><strong>${r.z}</strong></div>
+                        <div class="tt-row"><span>p-value / p (BH):</span><strong>${r.pValue} / ${r.pBh}</strong></div>
+                        <div class="tt-row"><span>Trend direction:</span><strong>${r.direction}</strong></div>
+                        <div class="tt-row"><span>Significant (Raw / BH):</span><strong style="${sigStyle}">${r.sigRaw} / ${r.sigBh}</strong></div>
+                    `);
+                });
+                path.addEventListener('mouseleave', hideSharedTooltip);
+            });
+        }
+
+        function renderS3SmkMap() {
+            if (!mapStage) return;
+            const geo = window.PH_REGION_MAP;
+            if (!geo) {
+                mapStage.innerHTML = '<p style="padding:12px;color:#cbd5e1;">Map geometry not loaded.</p>';
+                return;
+            }
+
+            const orderedGeoKeys = Object.keys(geo.regions).sort((a, b) => {
+                const sa = PH_TO_SOP3[a] || a;
+                const sb = PH_TO_SOP3[b] || b;
+                return sa.localeCompare(sb);
+            });
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const areaTitle = isSingleRegion ? (PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+            const regionOptions = `
+                <option value="ALL" ${selectedGeoRegion === 'ALL' ? 'selected' : ''}>All 16 Regions</option>
+                ${orderedGeoKeys.map((gName) => `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${PH_TO_SOP3[gName] || gName}</option>`).join('')}
+            `;
+
+            if (activeFilter === 'all') {
+                mapStage.innerHTML = `
+                    <div class="t2-inspector-top" style="margin-bottom:6px;">
+                        <span class="t2-inspector-sub">${areaTitle} &bull; All 4 Variables (Seasonal MK &amp; Sen&rsquo;s Slope)</span>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            ${isSingleRegion ? '<button type="button" class="t2-map-back-btn" data-role="s3-smk-all-btn">&larr; All 16 Regions</button>' : ''}
+                            <select class="region-select" data-role="s3-smk-region-select" aria-label="Select Region on Seasonal MK Map">
+                                ${regionOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="t2-map-4grid">
+                        ${VAR_ORDER.map((vk) => `<div class="t2-map-panel">${buildS3SmkPanelSvg(vk, true)}</div>`).join('')}
+                    </div>
+                `;
+            } else {
+                const meta = SOP3_VAR_META[activeFilter];
+                let inspectorBodyHtml = '';
+                if (!isSingleRegion) {
+                    const listRowsHtml = orderedGeoKeys.map((gKey) => {
+                        const sName = PH_TO_SOP3[gKey] || gKey;
+                        const r = rowIndex.get(`${activeFilter}|${sName}`);
+                        if (!r) return '';
+                        const isBh = r.sigBh === 'TRUE';
+                        return `
+                            <tr class="s3-smk-pick-row" data-geo="${gKey}" style="cursor:pointer;">
+                                <td class="cell-region">${r.region}</td>
+                                <td class="num cell-peak">${r.senSlope}</td>
+                                <td class="num">${r.z}</td>
+                                <td class="num">${r.pValue}</td>
+                                <td class="num">${r.pBh}</td>
+                                <td style="${isBh ? 'color:#6ee7b7;font-weight:700;' : ''}">${r.sigBh}</td>
+                                <td>${r.direction}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">All 16 Regions &mdash; ${meta.label} (${meta.unit})</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Region</th>
+                                        <th class="num">Seasonal Sen&rsquo;s Slope</th>
+                                        <th class="num">z</th>
+                                        <th class="num">p-value</th>
+                                        <th class="num">p (BH)</th>
+                                        <th>Sig (BH)</th>
+                                        <th>Direction</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${listRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    const sopName = PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion;
+                    const crossVarHtml = VAR_ORDER.map((vk) => {
+                        const r = rowIndex.get(`${vk}|${sopName}`);
+                        if (!r) return '';
+                        const m = SOP3_VAR_META[vk];
+                        const isCurVar = vk === activeFilter;
+                        const isBh = r.sigBh === 'TRUE';
+                        return `
+                            <tr class="${isCurVar ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${m.label}</td>
+                                <td class="num">${r.s}</td>
+                                <td class="num">${r.z}</td>
+                                <td class="num ${isCurVar ? 'cell-peak' : ''}">${r.senSlope}</td>
+                                <td class="num">${r.pValue}</td>
+                                <td class="num">${r.pBh}</td>
+                                <td style="${isBh ? 'color:#6ee7b7;font-weight:700;' : ''}">${r.sigBh}</td>
+                                <td>${r.direction}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">${sopName} &mdash; All 4 Variables (Seasonal MK, 2005&ndash;2024)</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th class="num">S</th>
+                                        <th class="num">z</th>
+                                        <th class="num">Seasonal Sen&rsquo;s Slope</th>
+                                        <th class="num">p-value</th>
+                                        <th class="num">p (BH)</th>
+                                        <th>Sig (BH)</th>
+                                        <th>Direction</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${crossVarHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                mapStage.innerHTML = `
+                    <div class="t2-map-split">
+                        <div class="t2-map-panel">${buildS3SmkPanelSvg(activeFilter, false)}</div>
+                        <div class="t2-map-inspector">
+                            <div class="t2-inspector-top">
+                                <span class="t2-inspector-sub">Click map region or choose:</span>
+                                <select class="region-select" data-role="s3-smk-region-select" aria-label="Select Region on Seasonal MK Map">
+                                    ${regionOptions}
+                                </select>
+                            </div>
+                            ${inspectorBodyHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            wireS3SmkMapEvents();
+        }
 
         function render() {
+            viewBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3SmkView === activeView));
             filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3Smk === activeFilter));
             const rows = activeFilter === 'all' ? rowsAll : rowsAll.filter((r) => r.key === activeFilter);
+
+            if (tableWrap) tableWrap.hidden = activeView === 'map';
+            if (mapStage) mapStage.hidden = activeView !== 'map';
+
+            if (activeView === 'map') {
+                const areaTxt = selectedGeoRegion === 'ALL' ? '16-Region Philippine Map' : `${PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion} Map`;
+                const varTxt = activeFilter === 'all' ? 'All Variables' : SOP3_VAR_META[activeFilter].label;
+                if (captionEl) captionEl.textContent = `${areaTxt} — Seasonal MK (${varTxt})`;
+                renderS3SmkMap();
+                return;
+            }
+
+            hideSharedTooltip();
+            if (captionEl) captionEl.textContent = 'Seasonal Mann–Kendall and Sen\'s slope results';
+
             if (!rows.length) {
                 tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;opacity:0.78;">No rows loaded yet for this variable — upload the remaining table screenshots to populate.</td></tr>';
                 return;
@@ -2056,6 +2403,14 @@
             `).join('');
         }
 
+        viewBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeView = btn.dataset.s3SmkView;
+                render();
+            });
+        });
+
         filterBtns.forEach((btn) => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -2080,31 +2435,7 @@
         const qBtns = Array.from(document.querySelectorAll('[data-s3-qmk-q]'));
         if (!rowsAll || !tbody) return;
 
-        const PH_TO_SOP3 = {
-            BARMM: 'BARMM',
-            CAR: 'CAR',
-            CALABARZON: 'REGION IV-A',
-            MIMAROPA: 'REGION IV-B',
-            'Region I': 'REGION I',
-            'Region II': 'REGION II',
-            'Region III': 'REGION III',
-            'Region V': 'REGION V',
-            'Region VI': 'REGION VI',
-            'Region VII': 'REGION VII',
-            'Region VIII': 'REGION VIII',
-            'Region IX': 'REGION IX',
-            'Region X': 'REGION X',
-            'Region XI': 'REGION XI',
-            'Region XII': 'REGION XII',
-            'Region XIII': 'REGION XIII'
-        };
-        const SOP3_TO_PH = Object.fromEntries(Object.entries(PH_TO_SOP3).map(([k, v]) => [v, k]));
-        const VAR_META = {
-            tmax: { label: 'TMAX', shortUnit: '°C/yr', unit: 'degrees C' },
-            tmin: { label: 'TMIN', shortUnit: '°C/yr', unit: 'degrees C' },
-            rainfall: { label: 'Rainfall', shortUnit: 'mm/yr', unit: 'mm' },
-            rice: { label: 'Rice Production', shortUnit: 'MT/yr', unit: 'metric tons' }
-        };
+        const VAR_META = SOP3_VAR_META;
         const VAR_ORDER = ['tmax', 'tmin', 'rainfall', 'rice'];
 
         // Pre-index 256 rows by key|region|quarter for O(1) exact lookup
@@ -2120,21 +2451,7 @@
 
         function fmtBadgeSlope(r, isSingleRegion) {
             if (!r) return '';
-            const num = parseFloat(r.senSlope);
-            const sigStar = r.sigBh && r.sigBh !== 'Not significant' ? '*' : '';
-            if (!Number.isFinite(num)) return `${r.senSlope}${sigStar}`;
-            const sign = num > 0 ? '+' : '';
-            if (isSingleRegion) {
-                return `${sign}${r.senSlope}${sigStar}`;
-            }
-            if (r.key === 'rice') {
-                if (Math.abs(num) >= 1000) return `${sign}${(num / 1000).toFixed(1)}k${sigStar}`;
-                return `${sign}${Math.round(num)}${sigStar}`;
-            }
-            if (r.key === 'rainfall') {
-                return `${sign}${num.toFixed(1)}${sigStar}`;
-            }
-            return `${sign}${num.toFixed(3)}${sigStar}`;
+            return fmtSop3SlopeBadge(r.key, r.senSlope, Boolean(r.sigBh && r.sigBh !== 'Not significant'), isSingleRegion);
         }
 
         function buildS3QmkPanelSvg(varKey, quarterKey, compact) {
