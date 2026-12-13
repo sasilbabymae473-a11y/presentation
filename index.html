@@ -1575,6 +1575,7 @@
                             <button type="button" class="jump-pill" data-scroll-target="sop5-qmeans">Quarterly Means</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-corr">Within Correlations</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-fit">Model Fit</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop5-final-model">Final Model</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-coef">DK Coefficients</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-diag">Residual Diagnostics</button>
                         </div>
@@ -1658,6 +1659,87 @@
                                 </div>
                             </div>
                             <div data-role="s5f-stage"></div>
+                        </article>
+
+                        <!-- 4b. Final Combined Distributed-Lag Two-Way Fixed-Effects Model -->
+                        <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop5-final-model" data-expandable>
+                            <div class="card-pill">Final Combined Distributed-Lag Two-Way Fixed-Effects Model</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Final Combined Distributed-Lag Two-Way Fixed-Effects Model" title="Expand card (Esc to return)">
+                                <span class="focus-label-open">Expand</span>
+                                <span class="focus-label-close">Back (Esc)</span>
+                            </button>
+                            <h3 class="table-caption">Final Combined Distributed-Lag Two-Way Fixed-Effects Model</h3>
+                            <div class="table-scroll">
+                                <table class="data-table data-table--compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Climate variable</th>
+                                            <th class="num">Estimate</th>
+                                            <th class="num">Driscoll&ndash;Kraay SE</th>
+                                            <th class="num">Statistic</th>
+                                            <th class="num">p-value</th>
+                                            <th class="num">95% CI (Lower, Upper)</th>
+                                            <th class="num">% association</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="cell-region">Current rainfall (mm)</td>
+                                            <td class="num">&minus;0.0003566</td>
+                                            <td class="num">0.0000542</td>
+                                            <td class="num">&minus;6.578337</td>
+                                            <td class="num">&lt;0.001</td>
+                                            <td class="num">[&minus;0.0004629, &minus;0.0002504]</td>
+                                            <td class="num cell-peak">&minus;0.0357%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-region">Previous-quarter rainfall (mm)</td>
+                                            <td class="num">0.0005076</td>
+                                            <td class="num">0.0000522</td>
+                                            <td class="num">9.732614</td>
+                                            <td class="num">&lt;0.001</td>
+                                            <td class="num">[0.0004054, 0.0006099]</td>
+                                            <td class="num cell-peak">+0.0508%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-region">Current TMAX (&deg;C)</td>
+                                            <td class="num">&minus;0.0779322</td>
+                                            <td class="num">0.0409087</td>
+                                            <td class="num">&minus;1.905030</td>
+                                            <td class="num">0.0570</td>
+                                            <td class="num">[&minus;0.1581132, 0.0022488]</td>
+                                            <td class="num">&minus;7.4973%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-region">Previous-quarter TMAX (&deg;C)</td>
+                                            <td class="num">&minus;0.1564805</td>
+                                            <td class="num">0.0517363</td>
+                                            <td class="num">&minus;3.024578</td>
+                                            <td class="num">0.0025</td>
+                                            <td class="num">[&minus;0.2578837, &minus;0.0550773]</td>
+                                            <td class="num cell-peak">&minus;14.4852%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-region">Current TMIN (&deg;C)</td>
+                                            <td class="num">0.2286630</td>
+                                            <td class="num">0.0540639</td>
+                                            <td class="num">4.229495</td>
+                                            <td class="num">&lt;0.001</td>
+                                            <td class="num">[0.1226977, 0.3346282]</td>
+                                            <td class="num cell-peak">+25.6918%</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-region">Previous-quarter TMIN (&deg;C)</td>
+                                            <td class="num">&minus;0.1796935</td>
+                                            <td class="num">0.0617216</td>
+                                            <td class="num">&minus;2.911353</td>
+                                            <td class="num">0.0037</td>
+                                            <td class="num">[&minus;0.3006679, &minus;0.0587191]</td>
+                                            <td class="num cell-peak">&minus;16.4474%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </article>
 
                         <!-- 5. Final Distributed-Lag Coefficients with Driscoll-Kraay Standard Errors -->
