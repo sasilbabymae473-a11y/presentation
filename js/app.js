@@ -3127,37 +3127,31 @@
                 : { x: 0, y: 0, w: geo.width, h: geo.height };
             const scale = Math.max(vb.w / geo.width, vb.h / geo.height);
 
-            const paths = entries.map(([geoName, g]) => {
+            const regionsMarkup = entries.map(([geoName, g]) => {
                 const sopName = PH_TO_SOP3[geoName] || geoName;
                 const rec = bhRowIndex.get(`${varKey}|${sopName}|${quarterKey}`);
                 if (!rec) return '';
                 const fill = isSingleRegion ? '#25507d' : '#1b3a5c';
                 const stroke = isSingleRegion ? '#ffffff' : '#8ec5fc';
                 const sw = (isSingleRegion ? 1.8 : 0.9) * scale;
-                return `
-                    <path class="s3-bh-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-var="${varKey}" data-q="${quarterKey}"
-                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}"
-                        stroke-linejoin="round" style="cursor:pointer;"/>
-                `;
-            }).join('');
-
-            const labels = entries.map(([geoName, g]) => {
-                const sopName = PH_TO_SOP3[geoName] || geoName;
-                const rec = bhRowIndex.get(`${varKey}|${sopName}|${quarterKey}`);
-                if (!rec) return '';
                 const shortName = isSingleRegion ? sopName : (PH_SHORT_REG[geoName] || geoName);
                 const valLabel = fmtBhBadge(rec, isSingleRegion);
-                const fsName = (isSingleRegion ? (compact ? 13.5 : 15.5) : (compact ? 9.5 : 10.6)) * scale;
-                const fsVal = (isSingleRegion ? (compact ? 12.5 : 14.5) : (compact ? 8.6 : 9.6)) * scale;
-                const dy = (isSingleRegion ? 8.5 : 5.8) * scale;
-                const lStroke = (isSingleRegion ? 3.8 : 3.0) * scale;
+                const fsName = (isSingleRegion ? (compact ? 11.8 : 12.8) : (compact ? 9.5 : 10.6)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 11.2 : 12.2) : (compact ? 8.6 : 9.6)) * scale;
+                const dy = (isSingleRegion ? 7.2 : 5.8) * scale;
+                const lStroke = (isSingleRegion ? 3.4 : 3.0) * scale;
+                const hitR = (isSingleRegion ? 24 : 13) * scale;
                 return `
-                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
-                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
-                        font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
-                    <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
-                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
-                        font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
+                    <g class="s3-bh-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-var="${varKey}" data-q="${quarterKey}" style="cursor:pointer;">
+                        <path d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}" stroke-linejoin="round"/>
+                        <circle cx="${g.cx}" cy="${g.cy}" r="${hitR.toFixed(1)}" fill="transparent"/>
+                        <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
+                            stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                            font-family="Inter,sans-serif">${shortName}</text>
+                        <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
+                            stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                            font-family="Inter,sans-serif">${valLabel}</text>
+                    </g>
                 `;
             }).join('');
 
@@ -3172,8 +3166,7 @@
                 </div>
                 <div class="t2-map-svg-wrap">
                     <svg class="hm-svg" viewBox="${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine BH-Adjusted Ljung-Box map for ${areaTitle} ${meta.label} ${quarterKey}">
-                        ${paths}
-                        ${labels}
+                        ${regionsMarkup}
                     </svg>
                 </div>
             `;

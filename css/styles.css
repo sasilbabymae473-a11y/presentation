@@ -945,6 +945,10 @@ html, body {
     gap: 6px;
 }
 
+.seg-group[hidden] {
+    display: none !important;
+}
+
 .seg-group {
     display: inline-flex;
     flex-wrap: wrap;
@@ -1757,27 +1761,29 @@ body.is-presenting .expandable-card.is-card-focused {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding: 10px;
 }
 
 .sop2-table-card:not(.is-card-focused) .sop1-t2-map-stage {
     flex: none;
-    height: clamp(360px, 56vh, 520px);
+    height: auto;
+    min-height: clamp(420px, 60vh, 560px);
 }
 
 .t2-map-split {
     flex: 1 1 0%;
-    min-height: 0;
+    min-height: 360px;
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr);
     gap: 12px;
     align-items: stretch;
 }
 
 .t2-map-panel {
     height: 100%;
-    min-height: 0;
+    min-height: 320px;
     padding: 8px;
     border-radius: 12px;
     background: rgba(14, 34, 58, 0.56);
@@ -1785,6 +1791,10 @@ body.is-presenting .expandable-card.is-card-focused {
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.t2-map-4grid .t2-map-panel {
+    min-height: 290px;
 }
 
 .t2-map-panel-head {
@@ -1838,12 +1848,16 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .t2-map-inspector {
-    min-height: 0;
+    min-height: 300px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     overflow-y: auto;
     padding-right: 2px;
+}
+
+.t2-map-inspector .table-scroll {
+    min-height: 120px;
 }
 
 .t2-inspector-top {
@@ -1865,7 +1879,7 @@ body.is-presenting .expandable-card.is-card-focused {
 
 .t2-map-4grid {
     flex: 1 1 0%;
-    min-height: 0;
+    min-height: 300px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
@@ -1877,12 +1891,14 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 @media (max-width: 960px) {
-    .t2-map-split {
-        grid-template-columns: 1fr;
-    }
-
     .t2-map-4grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .t2-map-split {
+        grid-template-columns: 1fr;
     }
 }
 
