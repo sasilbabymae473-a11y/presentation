@@ -542,10 +542,10 @@
         };
 
         const VARS_ORDER = [
-            { key: 'Rainfall', label: 'Rainfall' },
-            { key: 'Rice_Production', label: 'Rice Production' },
-            { key: 'TMAX', label: 'TMAX' },
-            { key: 'TMIN', label: 'TMIN' }
+            { key: 'Rainfall', label: 'Rainfall', accent: '#35A7D6' },
+            { key: 'Rice_Production', label: 'Rice Production', accent: '#E2A23B' },
+            { key: 'TMAX', label: 'TMAX', accent: '#8B83D9' },
+            { key: 'TMIN', label: 'TMIN', accent: '#36B99A' }
         ];
 
         let activeMode = 'table';
@@ -584,11 +584,16 @@
         }
 
         function styleForMeanI(meanI) {
-            if (meanI < 0) return { fill: '#f59e0b', op: 0.72, stroke: '#fef3c7', line: '#fde68a' };
-            if (meanI < 0.08) return { fill: '#64748b', op: 0.76, stroke: '#e2e8f0', line: '#cbd5e1' };
-            if (meanI < 0.18) return { fill: '#3b82f6', op: 0.78, stroke: '#bfdbfe', line: '#93c5fd' };
-            if (meanI < 0.28) return { fill: '#0ea5e9', op: 0.84, stroke: '#bae6fd', line: '#7dd3fc' };
-            return { fill: '#06b6d4', op: 0.90, stroke: '#cffafe', line: '#67e8f9' };
+            if (meanI < 0) {
+                return { label: 'Negative', desc: 'Dissimilar neighboring values / dispersion tendency', fill: '#2166AC', op: 0.90, line: '#ffffff', edgeStroke: '#0b1b2e' };
+            }
+            if (meanI < 0.08) {
+                return { label: 'Near zero', desc: 'Weak global spatial association', fill: '#D9D9D9', op: 0.88, line: '#1e293b', edgeStroke: '#334155' };
+            }
+            if (meanI < 0.28) {
+                return { label: 'Positive', desc: 'Similar neighboring values / clustering tendency', fill: '#F4A261', op: 0.90, line: '#1e293b', edgeStroke: '#0f172a' };
+            }
+            return { label: 'Strong positive', desc: 'Stronger positive spatial association', fill: '#C44536', op: 0.92, line: '#ffffff', edgeStroke: '#0b1b2e' };
         }
 
         function buildPanel(varInfo, knnLabel, graph) {
@@ -604,26 +609,26 @@
 
             const paths = Object.entries(geo.regions).map(([geoName, g]) => `
                 <path class="s42-region s4m-region" data-var="${varInfo.key}" data-vlabel="${varInfo.label}" data-knn="${knnLabel}" data-geo="${geoName}"
-                    d="${g.d}" fill="${st.fill}" fill-opacity="${st.op}" stroke="#0f172a" stroke-width="0.8" stroke-linejoin="round" style="cursor:pointer;"/>
+                    d="${g.d}" fill="${st.fill}" fill-opacity="${st.op}" stroke="${st.edgeStroke}" stroke-width="0.85" stroke-linejoin="round" style="cursor:pointer;"/>
             `).join('');
 
             const links = graph.edges.map(([a, b]) => {
                 const ga = geo.regions[a], gb = geo.regions[b];
-                return `<line x1="${ga.cx}" y1="${ga.cy}" x2="${gb.cx}" y2="${gb.cy}" stroke="${st.line}" stroke-opacity="0.72" stroke-width="1.35" pointer-events="none"/>`;
+                return `<line x1="${ga.cx}" y1="${ga.cy}" x2="${gb.cx}" y2="${gb.cy}" stroke="${st.line}" stroke-opacity="0.76" stroke-width="1.35" pointer-events="none"/>`;
             }).join('');
 
             const nodes = Object.entries(geo.regions).map(([geoName, g]) => `
-                <circle cx="${g.cx}" cy="${g.cy}" r="3.2" fill="#ffffff" stroke="#0b1b2e" stroke-width="1.1" pointer-events="none"/>
-                <text x="${g.cx}" y="${g.cy - 6}" text-anchor="middle" fill="#ffffff" stroke="#0b1b2e" stroke-width="2.2" paint-order="stroke"
+                <circle cx="${g.cx}" cy="${g.cy}" r="3.2" fill="#ffffff" stroke="#0b1b2e" stroke-width="1.15" pointer-events="none"/>
+                <text x="${g.cx}" y="${g.cy - 6}" text-anchor="middle" fill="#ffffff" stroke="#0b1b2e" stroke-width="2.4" paint-order="stroke"
                     font-size="9.5" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${SHORT_REG[geoName] || geoName}</text>
             `).join('');
 
             return `
-                <div class="lisa-map-panel">
+                <div class="lisa-map-panel" style="border-top: 4px solid ${varInfo.accent}; border-color: ${varInfo.accent}55; border-top-color: ${varInfo.accent};">
                     <svg class="hm-svg" viewBox="0 0 ${geo.width} ${geo.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Global Moran's I Philippine spatial map for ${varInfo.label} (${knnLabel})">
-                        <text x="12" y="20" fill="#ffffff" font-size="14.5" font-weight="700" font-family="Outfit,sans-serif">${varInfo.label} (${knnLabel})</text>
-                        <text x="12" y="37" fill="#9fd0ff" font-size="11" font-weight="700" font-family="Inter,sans-serif">Mean I = ${meanI.toFixed(4)} &bull; Raw Sig: ${rawSig}/${totalTests}</text>
-                        <text x="12" y="52" fill="#fde68a" font-size="10.2" font-weight="600" font-family="Inter,sans-serif">BH Sig: ${bhSig}/${totalTests} &bull; min p_BH = ${minAdjP}</text>
+                        <text x="12" y="20" fill="${varInfo.accent}" font-size="14.5" font-weight="700" font-family="Outfit,sans-serif">${varInfo.label} (${knnLabel})</text>
+                        <text x="12" y="37" fill="#ffffff" font-size="11" font-weight="700" font-family="Inter,sans-serif">Mean I = ${meanI.toFixed(4)} (${st.label})</text>
+                        <text x="12" y="52" fill="#cbd5e1" font-size="10.2" font-weight="600" font-family="Inter,sans-serif">Raw Sig: ${rawSig}/${totalTests} &bull; BH Sig: ${bhSig}/${totalTests}</text>
                         ${paths}
                         ${links}
                         ${nodes}
@@ -659,12 +664,11 @@
                 </div>
                 <div class="chart-legend" style="margin-top:10px;" aria-label="Global Moran's I Map Legend">
                     <div class="legend-items">
-                        <span class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span>Stronger Positive Mean I (&ge; 0.28)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span>Moderate Positive (0.18–0.28)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Weak Positive (0.08–0.18)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>Near Zero (0.00–0.08)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Negative (&lt; 0.00)</span>
-                        <span class="legend-item hm-leg-note">&bull; Lines show ${activeKnn} spatial neighbor network across all 16 regions (0 BH-significant quarters)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#2166AC"></span>Negative (&lt; 0.00 &bull; Dispersion tendency)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#D9D9D9"></span>Near zero (0.00–0.08 &bull; Weak association)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#F4A261"></span>Positive (0.08–0.28 &bull; Clustering tendency)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#C44536"></span>Strong positive (&ge; 0.28 &bull; Stronger association)</span>
+                        <span class="legend-item hm-leg-note">&bull; Panel bars: Rainfall (#35A7D6), Rice (#E2A23B), TMAX (#8B83D9), TMIN (#36B99A)</span>
                     </div>
                 </div>
             `;
@@ -673,10 +677,11 @@
                 el.addEventListener('mousemove', (e) => {
                     const row = tbl.rows.find((r) => r[0] === el.dataset.var && r[1] === el.dataset.knn);
                     if (!row) return;
+                    const st = styleForMeanI(parseFloat(row[5]));
                     const neighbors = Array.from(graph.adj[el.dataset.geo] || []).join(', ');
                     showTooltip(e.clientX, e.clientY, `
                         <div class="tt-head">${el.dataset.geo} &bull; ${el.dataset.vlabel} (${el.dataset.knn})</div>
-                        <div class="tt-row">Mean Global Moran's I: <strong>${row[5]}</strong></div>
+                        <div class="tt-row">Mean Global Moran's I: <strong>${row[5]}</strong> (${st.label} &mdash; ${st.desc})</div>
                         <div class="tt-row">Raw Significant: <strong>${row[3]}/${row[2]}</strong> &bull; BH Significant: <strong>${row[4]}/${row[2]}</strong></div>
                         <div class="tt-row">Min p: <strong>${row[6]}</strong> &bull; Min Adjusted p: <strong>${row[7]}</strong></div>
                         <div class="tt-row">${el.dataset.knn} Neighbors: <strong>${neighbors}</strong></div>
