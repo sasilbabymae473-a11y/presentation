@@ -110,12 +110,21 @@
                     </div>
                     <div class="header-meta"><span>Dec 15, 2026</span></div>
                 </header>
-                <div class="placeholder-body">
-                    <div class="glass-card glass-card--has-pill placeholder-card reveal reveal-1">
-                        <div class="card-pill">Slide 02</div>
-                        <h2>Compliance Checklist</h2>
-                        <p>Ready for your compliance checklist items and panel requirements.</p>
+                <div class="compliance-layout">
+                    <div class="compliance-header-row reveal reveal-1">
+                        <h2 class="section-heading compliance-heading">Compliance Checklist</h2>
                     </div>
+
+                    <article class="glass-card glass-card--has-pill compliance-card expandable-card reveal reveal-2" id="compliance-checklist-card" data-expandable>
+                        <div class="card-pill">Slide 02</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Compliance Checklist" title="Expand card (Esc to return)">
+                            <span class="focus-label-open">Expand</span>
+                            <span class="focus-label-close">Back (Esc)</span>
+                        </button>
+                        <div class="compliance-stage-wrap">
+                            <img class="compliance-img" src="assets/compliance-checklist.png" alt="Compliance Checklist" decoding="async" />
+                        </div>
+                    </article>
                 </div>
             </div>
         </section>
@@ -323,24 +332,24 @@
                     <div class="sop-top-bar reveal reveal-1">
                         <h2 class="section-heading sop-heading">SOP 1: Quarterly Climate Variability (2005–2024)</h2>
                         <div class="sop-jump-pills" role="navigation" aria-label="Jump to SOP 1 section">
-                            <button type="button" class="jump-pill is-active" data-scroll-target="sop1-tables">Tables 1–2</button>
+                            <button type="button" class="jump-pill is-active" data-scroll-target="sop1-tables">Quarterly Means</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop1-graphs">Graphs</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop1-table3">Table 3</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop1-table4">Table 4</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop1-table3">Highest &amp; Lowest</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop1-table4">STL Summary</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop1-stl-graphs">STL Trend</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop1-table5">Table 5</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop1-table6">Table 6</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop1-table5">Anomaly Extremes</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop1-table6">Regional Anomalies</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop1-anomaly-graphs">Anomaly Graphs</button>
                         </div>
                     </div>
 
-                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 1 Tables and Charts">
+                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 1 Summaries and Charts">
                         <div class="sop1-grid" id="sop1-tables">
-                        <!-- Left Column: Table 1 + Dynamic Regional Extremes -->
+                        <!-- Left Column: Mean Climate by Quarter + Dynamic Regional Extremes -->
                         <div class="sop1-left">
                             <article class="glass-card glass-card--has-pill sop1-card expandable-card reveal reveal-2" data-expandable>
-                                <div class="card-pill">Table 1</div>
-                                <button type="button" class="card-focus-btn" aria-label="Expand Table 1" title="Expand card (Esc to return)">
+                                <div class="card-pill">Quarterly Climate Means</div>
+                                <button type="button" class="card-focus-btn" aria-label="Expand Quarterly Climate Means" title="Expand card (Esc to return)">
                                     <span class="focus-label-open">Expand</span>
                                     <span class="focus-label-close">Back (Esc)</span>
                                 </button>
@@ -372,10 +381,10 @@
                             </article>
                         </div>
 
-                        <!-- Right Column: Interactive 16-Region Table 2 -->
+                        <!-- Right Column: Interactive 16-Region Descriptive Statistics -->
                         <article class="glass-card glass-card--has-pill sop1-right expandable-card reveal reveal-3" data-expandable>
-                            <div class="card-pill">Table 2 &bull; 16 Regions</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 2" title="Expand card (Esc to return)">
+                            <div class="card-pill">Regional Descriptive Stats &bull; 16 Regions</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Regional Descriptive Statistics" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -411,9 +420,9 @@
                         </article>
                     </div>
 
-                    <!-- Below Tables: Quarterly Climate Graphs Card (2005-2024) -->
+                    <!-- Below: Quarterly Climate Graphs Card (2005-2024) -->
                     <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop1-graphs" data-expandable>
-                        <div class="card-pill">Figure &bull; 2005–2024 Climate Series</div>
+                        <div class="card-pill">2005–2024 Climate Series</div>
                         <button type="button" class="card-focus-btn" aria-label="Expand Climate Graph" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
@@ -449,7 +458,7 @@
                                 </div>
 
                                 <div class="combined-subcontrols" data-role="r-subcontrols" hidden>
-                                    <div class="seg-group" role="tablist" aria-label="Select Original R Figure">
+                                    <div class="seg-group" role="tablist" aria-label="Select Original R Plot">
                                         <button type="button" class="seg-btn is-active" data-r-fig="combined">All Regions Combined</button>
                                         <button type="button" class="seg-btn" data-r-fig="rain">Rainfall</button>
                                         <button type="button" class="seg-btn" data-r-fig="tmax">TMAX</button>
@@ -463,10 +472,10 @@
                         <div class="sop1-chart-stage" data-role="chart-stage"></div>
                     </article>
 
-                    <!-- Below Graphs: Table 3 (Highest & Lowest Regional Mean by Quarter) -->
+                    <!-- Below Graphs: Highest & Lowest Regional Mean by Quarter -->
                     <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop1-table3" data-expandable>
-                        <div class="card-pill">Table 3</div>
-                        <button type="button" class="card-focus-btn" aria-label="Expand Table 3" title="Expand card (Esc to return)">
+                        <div class="card-pill">Highest &amp; Lowest Regional Mean</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Highest and Lowest Regional Mean" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
                         </button>
@@ -477,7 +486,7 @@
                             </h3>
 
                             <div class="chart-controls-row">
-                                <div class="seg-group" role="tablist" aria-label="Filter Table 3 Variable">
+                                <div class="seg-group" role="tablist" aria-label="Filter Variable">
                                     <button type="button" class="seg-btn is-active" data-t3-var="all">All Variables</button>
                                     <button type="button" class="seg-btn" data-t3-var="rainfall">Rainfall (mm)</button>
                                     <button type="button" class="seg-btn" data-t3-var="tmax">TMAX (&deg;C)</button>
@@ -503,10 +512,10 @@
                         </div>
                     </article>
 
-                    <!-- Below Table 3: Table 4 (Regional STL Trend Component Summary) -->
+                    <!-- Below: Regional STL Trend Component Summary -->
                     <article class="glass-card glass-card--has-pill sop1-table4-card expandable-card reveal reveal-3" id="sop1-table4" data-expandable>
-                        <div class="card-pill">Table 4 &bull; STL Trend</div>
-                        <button type="button" class="card-focus-btn" aria-label="Expand Table 4" title="Expand card (Esc to return)">
+                        <div class="card-pill">STL Trend Component Summary</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Regional STL Trend Component Summary" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
                         </button>
@@ -517,7 +526,7 @@
                             </h3>
 
                             <div class="chart-controls-row">
-                                <div class="seg-group" role="tablist" aria-label="Filter Table 4 Variable">
+                                <div class="seg-group" role="tablist" aria-label="Filter STL Trend Variable">
                                     <button type="button" class="seg-btn is-active" data-t4-var="all">All Variables (48)</button>
                                     <button type="button" class="seg-btn" data-t4-var="rainfall">Rainfall (16)</button>
                                     <button type="button" class="seg-btn" data-t4-var="tmax">TMAX (16)</button>
@@ -546,9 +555,9 @@
                         </div>
                     </article>
 
-                    <!-- Below Table 4: STL Trend Summary Graphs Card (strictly from Table 4 CSV) -->
+                    <!-- Below: STL Trend Summary Graphs Card -->
                     <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop1-stl-graphs" data-expandable>
-                        <div class="card-pill">Figure &bull; STL Trend Summary</div>
+                        <div class="card-pill">STL Trend Summary</div>
                         <button type="button" class="card-focus-btn" aria-label="Expand STL Trend Summary Graph" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
@@ -569,7 +578,7 @@
 
                                 <div class="combined-subcontrols" data-role="stl-combined-controls">
                                     <select class="region-select" data-role="stl-sort" aria-label="Sort Regions">
-                                        <option value="default">Region Order (Table 4)</option>
+                                        <option value="default">Default Region Order</option>
                                         <option value="rainfall">Sort by Rainfall &Delta;</option>
                                         <option value="tmax">Sort by TMAX &Delta;</option>
                                         <option value="tmin">Sort by TMIN &Delta;</option>
@@ -592,10 +601,10 @@
                         <div class="sop1-chart-stage" data-role="stl-stage"></div>
                     </article>
 
-                    <!-- Below STL Trend Graphs: Table 5 (Minimum & Maximum Quarterly Climate Anomaly Values) -->
+                    <!-- Below STL Trend Graphs: Minimum & Maximum Quarterly Climate Anomaly Values -->
                     <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop1-table5" data-expandable>
-                        <div class="card-pill">Table 5</div>
-                        <button type="button" class="card-focus-btn" aria-label="Expand Table 5" title="Expand card (Esc to return)">
+                        <div class="card-pill">Climate Anomaly Extremes</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Climate Anomaly Extremes" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
                         </button>
@@ -619,10 +628,10 @@
                         </div>
                     </article>
 
-                    <!-- Below Table 5: Table 6 (Regional Climate Anomaly Summary) -->
+                    <!-- Below: Regional Climate Anomaly Summary -->
                     <article class="glass-card glass-card--has-pill sop1-table4-card expandable-card reveal reveal-3" id="sop1-table6" data-expandable>
-                        <div class="card-pill">Table 6 &bull; Anomalies</div>
-                        <button type="button" class="card-focus-btn" aria-label="Expand Table 6" title="Expand card (Esc to return)">
+                        <div class="card-pill">Regional Climate Anomalies</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Regional Climate Anomaly Summary" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
                         </button>
@@ -633,7 +642,7 @@
                             </h3>
 
                             <div class="chart-controls-row">
-                                <div class="seg-group" role="tablist" aria-label="Filter Table 6 Variable">
+                                <div class="seg-group" role="tablist" aria-label="Filter Anomaly Variable">
                                     <button type="button" class="seg-btn is-active" data-t6-var="all">All Variables (48)</button>
                                     <button type="button" class="seg-btn" data-t6-var="rainfall">Rainfall (16)</button>
                                     <button type="button" class="seg-btn" data-t6-var="tmax">TMAX (16)</button>
@@ -663,9 +672,9 @@
                         </div>
                     </article>
 
-                    <!-- Below Table 6: Regional Climate Anomaly Summary Graphs Card (strictly from Table 6 CSV) -->
+                    <!-- Below: Regional Climate Anomaly Summary Graphs Card -->
                     <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop1-anomaly-graphs" data-expandable>
-                        <div class="card-pill">Figure &bull; Anomaly Summary</div>
+                        <div class="card-pill">Anomaly Summary</div>
                         <button type="button" class="card-focus-btn" aria-label="Expand Anomaly Summary Graph" title="Expand card (Esc to return)">
                             <span class="focus-label-open">Expand</span>
                             <span class="focus-label-close">Back (Esc)</span>
@@ -686,7 +695,7 @@
 
                                 <div class="combined-subcontrols" data-role="anom-combined-controls">
                                     <select class="region-select" data-role="anom-sort" aria-label="Sort Regions by Anomaly SD">
-                                        <option value="default">Region Order (Table 6)</option>
+                                        <option value="default">Default Region Order</option>
                                         <option value="rainfall">Sort by Rainfall SD</option>
                                         <option value="tmax">Sort by TMAX SD</option>
                                         <option value="tmin">Sort by TMIN SD</option>
@@ -727,19 +736,19 @@
                     <div class="sop-top-bar reveal reveal-1">
                         <h2 class="section-heading sop-heading">SOP 2: Regional Rice Production Patterns (2005–2024)</h2>
                         <div class="sop-jump-pills" role="navigation" aria-label="Jump to SOP 2 section">
-                            <button type="button" class="jump-pill is-active" data-scroll-target="sop2-table7">Table 7</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop2-table8">Table 8</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop2-table9">Table 9</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop2-table10">Table 10</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop2-table11">Table 11</button>
+                            <button type="button" class="jump-pill is-active" data-scroll-target="sop2-table7">Descriptive Stats</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop2-table8">Production Ranking</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop2-table9">Variability Ranking</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop2-table10">Contribution (%)</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop2-table11">Overall Summary</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop2-heatmap">Heatmap</button>
                         </div>
                     </div>
 
-                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 2 Tables and Charts">
+                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 2 Summaries and Charts">
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-2" id="sop2-table7" data-expandable>
-                            <div class="card-pill">Table 7 &bull; Rice Production</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 7" title="Expand card (Esc to return)">
+                            <div class="card-pill">Rice Production Descriptive Stats</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Rice Production Descriptive Statistics" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -771,10 +780,10 @@
                             </div>
                         </article>
 
-                        <!-- Below Table 7: Table 8 (Quarterly Regional Rice Production Ranking) -->
+                        <!-- Below: Quarterly Regional Rice Production Ranking -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop2-table8" data-expandable>
-                            <div class="card-pill">Table 8 &bull; Production Ranking</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 8" title="Expand card (Esc to return)">
+                            <div class="card-pill">Production Ranking</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Production Ranking" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -785,7 +794,7 @@
                                 </h3>
 
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Table 8 Quarter Selection">
+                                    <div class="seg-group" role="tablist" aria-label="Production Ranking Quarter Selection">
                                         <button type="button" class="seg-btn is-active" data-t8-quarter="Q1">Q1</button>
                                         <button type="button" class="seg-btn" data-t8-quarter="Q2">Q2</button>
                                         <button type="button" class="seg-btn" data-t8-quarter="Q3">Q3</button>
@@ -815,10 +824,10 @@
                             </div>
                         </article>
 
-                        <!-- Below Table 8: Table 9 (Quarterly Regional Rice Production Variability Ranking) -->
+                        <!-- Below: Quarterly Regional Rice Production Variability Ranking -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop2-table9" data-expandable>
-                            <div class="card-pill">Table 9 &bull; Variability Ranking</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 9" title="Expand card (Esc to return)">
+                            <div class="card-pill">Variability Ranking</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Variability Ranking" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -829,7 +838,7 @@
                                 </h3>
 
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Table 9 Quarter Selection">
+                                    <div class="seg-group" role="tablist" aria-label="Variability Ranking Quarter Selection">
                                         <button type="button" class="seg-btn is-active" data-t9-quarter="Q1">Q1</button>
                                         <button type="button" class="seg-btn" data-t9-quarter="Q2">Q2</button>
                                         <button type="button" class="seg-btn" data-t9-quarter="Q3">Q3</button>
@@ -859,10 +868,10 @@
                             </div>
                         </article>
 
-                        <!-- Below Table 9: Table 10 (Regional Rice Production Contribution by Quarter) -->
+                        <!-- Below: Regional Rice Production Contribution by Quarter -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop2-table10" data-expandable>
-                            <div class="card-pill">Table 10 &bull; Contribution (%)</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 10" title="Expand card (Esc to return)">
+                            <div class="card-pill">Regional Contribution (%)</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Regional Contribution" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -873,7 +882,7 @@
                                 </h3>
 
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Table 10 Quarter Selection">
+                                    <div class="seg-group" role="tablist" aria-label="Contribution Quarter Selection">
                                         <button type="button" class="seg-btn is-active" data-t10-quarter="Q1">Q1</button>
                                         <button type="button" class="seg-btn" data-t10-quarter="Q2">Q2</button>
                                         <button type="button" class="seg-btn" data-t10-quarter="Q3">Q3</button>
@@ -894,10 +903,10 @@
                             </div>
                         </article>
 
-                        <!-- Below Table 10: Table 11 (Quarterly Production Summary Across the 16 Regions) -->
+                        <!-- Below: Quarterly Production Summary Across the 16 Regions -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop2-table11" data-expandable>
-                            <div class="card-pill">Table 11 &bull; Overall Summary</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 11" title="Expand card (Esc to return)">
+                            <div class="card-pill">Overall Quarterly Summary</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Overall Quarterly Summary" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -922,9 +931,9 @@
                             </div>
                         </article>
 
-                        <!-- Below Table 11: Quarterly Production Variation Heatmap (2005-2024) -->
+                        <!-- Below: Quarterly Production Variation Heatmap (2005-2024) -->
                         <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop2-heatmap" data-expandable>
-                            <div class="card-pill">Figure &bull; Production Heatmap</div>
+                            <div class="card-pill">Production Heatmap</div>
                             <button type="button" class="card-focus-btn" aria-label="Expand Production Variation Heatmap" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
@@ -974,16 +983,16 @@
                         <h2 class="section-heading sop-heading">SOP 3: Temporal Trends (2005–2024)</h2>
                         <div class="sop-jump-pills" role="navigation" aria-label="Jump to SOP 3 section">
                             <button type="button" class="jump-pill is-active" data-scroll-target="sop3-qstats">Quarterly Descriptive Stats</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop3-qmk">Table 13</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop3-qmk-chart">Q-MK Figure</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop3-smk">Table 14</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop3-qmk">Quarter-Specific MK</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop3-qmk-chart">Q-MK Trends</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop3-smk">Seasonal MK</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop3-autocorr-hr">Autocorr &amp; Hamed–Rao</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop3-bh">BH Adjustment</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop3-table12">Consolidated (Table 12)</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop3-table12">Consolidated Seasonal</button>
                         </div>
                     </div>
 
-                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 3 Tables and Figures">
+                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 3 Summaries and Charts">
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-2" id="sop3-qstats" data-expandable>
                             <div class="card-pill">Quarterly Descriptive Statistics</div>
                             <button type="button" class="card-focus-btn" aria-label="Expand Quarterly Descriptive Statistics" title="Expand card (Esc to return)">
@@ -1028,10 +1037,10 @@
                             </div>
                         </article>
 
-                        <!-- 2. Quarter-specific Mann-Kendall + Sen's slope (Table 13) -->
+                        <!-- 2. Quarter-specific Mann-Kendall + Sen's slope -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop3-qmk" data-expandable>
-                            <div class="card-pill">Table 13 &bull; Quarter-Specific MK</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 13" title="Expand card (Esc to return)">
+                            <div class="card-pill">Quarter-Specific MK &amp; Sen&rsquo;s Slope</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Quarter-Specific MK" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -1089,9 +1098,9 @@
                             </div>
                         </article>
 
-                        <!-- 3. Quarter-Specific MK & Sen's Slope Figure -->
+                        <!-- 3. Quarter-Specific MK & Sen's Slope Plots -->
                         <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop3-qmk-chart" data-expandable>
-                            <div class="card-pill">Figure &bull; Quarter-Specific MK &amp; Sen's Slope</div>
+                            <div class="card-pill">Quarter-Specific MK &amp; Sen&rsquo;s Slope Trends</div>
                             <button type="button" class="card-focus-btn" aria-label="Expand Quarter-Specific MK and Sen's Slope Graph" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
@@ -1125,10 +1134,10 @@
                             <div class="sop1-chart-stage" data-role="s3c-stage"></div>
                         </article>
 
-                        <!-- 4. Seasonal Mann-Kendall + Seasonal Sen's slope (Table 14) -->
+                        <!-- 4. Seasonal Mann-Kendall + Seasonal Sen's slope -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop3-smk" data-expandable>
-                            <div class="card-pill">Table 14 &bull; Seasonal MK &amp; Sen's Slope</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 14" title="Expand card (Esc to return)">
+                            <div class="card-pill">Seasonal MK &amp; Sen&rsquo;s Slope</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Seasonal MK and Sen's Slope" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -1243,10 +1252,10 @@
                             <div class="table-scroll sop2-table-scroll" data-role="s3bh-stage"></div>
                         </article>
 
-                        <!-- 7. Consolidated Seasonal Analysis (Table 12) -->
+                        <!-- 7. Consolidated Seasonal Analysis -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop3-table12" data-expandable>
-                            <div class="card-pill">Table 12 &bull; Consolidated Seasonal Analysis</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 12" title="Expand card (Esc to return)">
+                            <div class="card-pill">Consolidated Seasonal Analysis</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Consolidated Seasonal Analysis" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -1294,24 +1303,24 @@
                     <div class="sop-top-bar reveal reveal-1">
                         <h2 class="section-heading sop-heading">SOP 4: Spatial Autocorrelation Analysis (2005–2024)</h2>
                         <div class="sop-jump-pills" role="navigation" aria-label="Jump to SOP 4 section">
-                            <button type="button" class="jump-pill is-active" data-scroll-target="sop4-t42">Global I (T4.2)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t43">Consolidated (T4.3)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-fig45">Trends (Fig 4.5)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t44">Quadrants (T4.4)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-fig46">Dist. (Fig 4.6)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t45">Local Sig (T4.5)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t46">BH Clusters (T4.6)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t47">KNN Global (T4.7)</button>
-                            <button type="button" class="jump-pill" data-scroll-target="sop4-t48">LISA Agr (T4.8)</button>
+                            <button type="button" class="jump-pill is-active" data-scroll-target="sop4-t42">Global Moran&rsquo;s I</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t43">Consolidated Results</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-fig45">Temporal Trends</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t44">LISA Quadrants</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-fig46">Quadrant Dist.</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t45">Local Significance</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t46">BH Clusters</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t47">KNN Global</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop4-t48">LISA Agreement</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop4-lisa-maps">Spatial Maps</button>
                         </div>
                     </div>
 
-                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 4 Tables, Figures, and Philippine LISA Maps">
-                        <!-- 1. Global Moran's I Results: Table 4.2 -->
+                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 4 Summaries, Plots, and Philippine LISA Maps">
+                        <!-- 1. Global Moran's I Results -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-2" id="sop4-t42" data-expandable>
-                            <div class="card-pill">Table 4.2 &bull; Global Moran's I Summary</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.2" title="Expand card (Esc to return)">
+                            <div class="card-pill">Global Moran&rsquo;s I Summary</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Global Moran's I Summary" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
@@ -1324,14 +1333,14 @@
                             </div>
                         </article>
 
-                        <!-- 3.2 Global Moran's I results: Table 4.3 -->
+                        <!-- 3.2 Consolidated global and local Moran's I results -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop4-t43" data-expandable>
-                            <div class="card-pill">Table 4.3 &bull; Consolidated Global &amp; Local</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.3" title="Expand card (Esc to return)">
+                            <div class="card-pill">Consolidated Global &amp; Local</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Consolidated Global and Local Moran's I Results" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Table 4.3. Consolidated global and local Moran&rsquo;s I results</h3>
+                            <h3 class="table-caption">Consolidated Global and Local Moran&rsquo;s I Results</h3>
                             <div class="table-scroll">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T43Head"></thead>
@@ -1340,20 +1349,20 @@
                             </div>
                         </article>
 
-                        <!-- 3.2 Figure 4.5: Temporal trends in Global Moran's I (2005-2024) -->
+                        <!-- 3.2 Temporal trends in Global Moran's I (2005-2024) -->
                         <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop4-fig45" data-expandable>
-                            <div class="card-pill">Figure 4.5 &bull; Global Moran's I Trends</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Figure 4.5" title="Expand card (Esc to return)">
+                            <div class="card-pill">Global Moran&rsquo;s I Trends</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Global Moran's I Trends" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
 
                             <div class="chart-toolbar">
                                 <h3 class="table-caption" data-role="s45-caption">
-                                    Figure 4.5 &mdash; Temporal Trends in Global Moran&rsquo;s I (2005–2024): KNN-2 vs KNN-3
+                                    Temporal Trends in Global Moran&rsquo;s I (2005–2024): KNN-2 vs KNN-3
                                 </h3>
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Figure 4.5 View">
+                                    <div class="seg-group" role="tablist" aria-label="Global Moran's I Trends View">
                                         <button type="button" class="seg-btn is-active" data-s45-mode="ALL">All 4 Variables (2&times;2)</button>
                                         <button type="button" class="seg-btn" data-s45-mode="rainfall">Rainfall</button>
                                         <button type="button" class="seg-btn" data-s45-mode="rice">Rice Production</button>
@@ -1374,25 +1383,25 @@
                             <div class="sop1-chart-stage" data-role="s45-stage"></div>
                         </article>
 
-                        <!-- 3.3 LISA quadrant distribution: Table 4.4 -->
+                        <!-- 3.3 LISA quadrant distribution -->
                         <article class="glass-card glass-card--has-pill sop2-table-card expandable-card reveal reveal-3" id="sop4-t44" data-expandable>
-                            <div class="card-pill">Table 4.4 &bull; LISA Quadrant Distribution</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.4" title="Expand card (Esc to return)">
+                            <div class="card-pill">LISA Quadrant Distribution</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand LISA Quadrant Distribution" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
 
                             <div class="chart-toolbar">
-                                <h3 class="table-caption">Table 4.4. LISA quadrant distribution and local statistics</h3>
+                                <h3 class="table-caption">LISA Quadrant Distribution and Local Statistics</h3>
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Filter Table 4.4 Variable">
+                                    <div class="seg-group" role="tablist" aria-label="Filter LISA Quadrant Variable">
                                         <button type="button" class="seg-btn is-active" data-s44-var="all">All (32)</button>
                                         <button type="button" class="seg-btn" data-s44-var="rainfall">Rainfall</button>
                                         <button type="button" class="seg-btn" data-s44-var="rice">Rice_Production</button>
                                         <button type="button" class="seg-btn" data-s44-var="tmax">TMAX</button>
                                         <button type="button" class="seg-btn" data-s44-var="tmin">TMIN</button>
                                     </div>
-                                    <div class="seg-group" role="tablist" aria-label="Filter Table 4.4 KNN">
+                                    <div class="seg-group" role="tablist" aria-label="Filter LISA Quadrant KNN">
                                         <button type="button" class="seg-btn is-active" data-s44-knn="all">KNN-2 &amp; KNN-3</button>
                                         <button type="button" class="seg-btn" data-s44-knn="KNN2">KNN-2</button>
                                         <button type="button" class="seg-btn" data-s44-knn="KNN3">KNN-3</button>
@@ -1408,20 +1417,20 @@
                             </div>
                         </article>
 
-                        <!-- 3.3 Figure 4.6: Distribution of LISA quadrant classifications -->
+                        <!-- 3.3 Distribution of LISA quadrant classifications -->
                         <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop4-fig46" data-expandable>
-                            <div class="card-pill">Figure 4.6 &bull; LISA Quadrant Comparison</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Figure 4.6" title="Expand card (Esc to return)">
+                            <div class="card-pill">LISA Quadrant Comparison</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand LISA Quadrant Comparison" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
 
                             <div class="chart-toolbar">
                                 <h3 class="table-caption" data-role="s46-caption">
-                                    Figure 4.6 &mdash; Distribution of LISA Quadrant Classifications Under KNN-2 vs KNN-3
+                                    Distribution of LISA Quadrant Classifications Under KNN-2 vs KNN-3
                                 </h3>
                                 <div class="chart-controls-row">
-                                    <div class="seg-group" role="tablist" aria-label="Figure 4.6 View">
+                                    <div class="seg-group" role="tablist" aria-label="LISA Quadrant Comparison View">
                                         <button type="button" class="seg-btn is-active" data-s46-mode="ALL">Interactive 4-Variable (2&times;2)</button>
                                         <button type="button" class="seg-btn" data-s46-mode="R_IMG">Original R Plot</button>
                                     </div>
@@ -1437,14 +1446,14 @@
                             <div class="sop1-chart-stage" data-role="s46-stage"></div>
                         </article>
 
-                        <!-- 3.3 Local Moran's I significance summary: Table 4.5 -->
+                        <!-- 3.3 Local Moran's I significance summary -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop4-t45" data-expandable>
-                            <div class="card-pill">Table 4.5 &bull; Local Moran's I Significance</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.5" title="Expand card (Esc to return)">
+                            <div class="card-pill">Local Moran&rsquo;s I Significance</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Local Moran's I Significance Summary" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Table 4.5. Local Moran&rsquo;s I significance summary</h3>
+                            <h3 class="table-caption">Local Moran&rsquo;s I Significance Summary</h3>
                             <div class="table-scroll">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T45Head"></thead>
@@ -1453,14 +1462,14 @@
                             </div>
                         </article>
 
-                        <!-- 3.4 BH-significant local spatial clusters: Table 4.6 -->
+                        <!-- 3.4 BH-significant local spatial clusters -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop4-t46" data-expandable>
-                            <div class="card-pill">Table 4.6 &bull; BH-Significant Clusters</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.6" title="Expand card (Esc to return)">
+                            <div class="card-pill">BH-Significant Clusters</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand BH-Significant Clusters" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Table 4.6. BH-significant local spatial association results (Rainfall, 2023 Q1, KNN-3)</h3>
+                            <h3 class="table-caption">BH-Significant Local Spatial Association Results (Rainfall, 2023 Q1, KNN-3)</h3>
                             <div class="table-scroll">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T46Head"></thead>
@@ -1469,14 +1478,14 @@
                             </div>
                         </article>
 
-                        <!-- 3.5 KNN-2 vs KNN-3 sensitivity: Table 4.7 -->
+                        <!-- 3.5 KNN-2 vs KNN-3 sensitivity: Global -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop4-t47" data-expandable>
-                            <div class="card-pill">Table 4.7 &bull; Global KNN Sensitivity</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.7" title="Expand card (Esc to return)">
+                            <div class="card-pill">Global KNN Sensitivity</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Global KNN Sensitivity" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Table 4.7. Global Moran&rsquo;s I comparison between KNN-2 and KNN-3</h3>
+                            <h3 class="table-caption">Global Moran&rsquo;s I Comparison Between KNN-2 and KNN-3</h3>
                             <div class="table-scroll">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T47Head"></thead>
@@ -1485,14 +1494,14 @@
                             </div>
                         </article>
 
-                        <!-- 3.5 KNN-2 vs KNN-3 sensitivity: Table 4.8 -->
+                        <!-- 3.5 KNN-2 vs KNN-3 sensitivity: LISA Quadrant Agreement -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop4-t48" data-expandable>
-                            <div class="card-pill">Table 4.8 &bull; LISA Quadrant Agreement</div>
-                            <button type="button" class="card-focus-btn" aria-label="Expand Table 4.8" title="Expand card (Esc to return)">
+                            <div class="card-pill">LISA Quadrant Agreement</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand LISA Quadrant Agreement" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Table 4.8. LISA quadrant agreement between KNN-2 and KNN-3</h3>
+                            <h3 class="table-caption">LISA Quadrant Agreement Between KNN-2 and KNN-3</h3>
                             <div class="table-scroll">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T48Head"></thead>
@@ -1501,9 +1510,9 @@
                             </div>
                         </article>
 
-                        <!-- 4. LISA Maps and Spatial Visualization (Interactive PH 16 Regions + Figures 4.1-4.4) -->
+                        <!-- 4. LISA Maps and Spatial Visualization -->
                         <article class="glass-card glass-card--has-pill sop1-chart-card expandable-card reveal reveal-3" id="sop4-lisa-maps" data-expandable>
-                            <div class="card-pill">Philippine LISA Maps &bull; Figures 4.1–4.4</div>
+                            <div class="card-pill">Philippine LISA Maps</div>
                             <button type="button" class="card-focus-btn" aria-label="Expand Philippine LISA Maps" title="Expand card (Esc to return)">
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
@@ -1520,10 +1529,10 @@
                                         <button type="button" class="seg-btn" data-s4m-mode="rice">Rice</button>
                                         <button type="button" class="seg-btn" data-s4m-mode="tmax">TMAX</button>
                                         <button type="button" class="seg-btn" data-s4m-mode="tmin">TMIN</button>
-                                        <button type="button" class="seg-btn" data-s4m-mode="FIG41">Fig 4.1 (Rain KNN-2)</button>
-                                        <button type="button" class="seg-btn" data-s4m-mode="FIG42">Fig 4.2 (Rain KNN-3)</button>
-                                        <button type="button" class="seg-btn" data-s4m-mode="FIG43">Fig 4.3 (4-Var KNN-2)</button>
-                                        <button type="button" class="seg-btn" data-s4m-mode="FIG44">Fig 4.4 (4-Var KNN-3)</button>
+                                        <button type="button" class="seg-btn" data-s4m-mode="FIG41">R Map: Rain (KNN-2)</button>
+                                        <button type="button" class="seg-btn" data-s4m-mode="FIG42">R Map: Rain (KNN-3)</button>
+                                        <button type="button" class="seg-btn" data-s4m-mode="FIG43">R Map: 4-Var (KNN-2)</button>
+                                        <button type="button" class="seg-btn" data-s4m-mode="FIG44">R Map: 4-Var (KNN-3)</button>
                                     </div>
                                     <div class="seg-group" data-role="s4m-knn-group" role="tablist" aria-label="Spatial Weights KNN">
                                         <button type="button" class="seg-btn is-active" data-s4m-knn="KNN3">KNN-3 (Primary)</button>
@@ -1571,7 +1580,7 @@
                         </div>
                     </div>
 
-                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 5 Tables and Figures">
+                    <div class="sop-scroll-area sop1-scroll-area" tabindex="0" aria-label="SOP 5 Summaries and Plots">
                         <!-- 1. Descriptive Statistics for the SOP5 Panel -->
                         <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-2" id="sop5-desc" data-expandable>
                             <div class="card-pill">Descriptive Statistics &bull; SOP5 Panel</div>
@@ -1583,8 +1592,8 @@
                                 <h3 class="table-caption">Descriptive Statistics for the SOP5 Panel (N = 1,280)</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Descriptive View">
-                                        <button type="button" class="seg-btn is-active" data-s5d-mode="table">Summary Table</button>
-                                        <button type="button" class="seg-btn" data-s5d-mode="r_img">Original R Figure (Log Rice)</button>
+                                        <button type="button" class="seg-btn is-active" data-s5d-mode="table">Summary</button>
+                                        <button type="button" class="seg-btn" data-s5d-mode="r_img">Original R Plot (Log Rice)</button>
                                     </div>
                                 </div>
                             </div>
@@ -1602,7 +1611,7 @@
                                 <h3 class="table-caption">Quarterly Means Across the 16 Analytical Regions (Q1–Q4)</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Quarterly Means View">
-                                        <button type="button" class="seg-btn is-active" data-s5q-mode="table">Summary Table</button>
+                                        <button type="button" class="seg-btn is-active" data-s5q-mode="table">Summary</button>
                                         <button type="button" class="seg-btn" data-s5q-mode="chart">Interactive Chart</button>
                                         <button type="button" class="seg-btn" data-s5q-mode="r_img">Original R Plot</button>
                                     </div>
@@ -1622,7 +1631,7 @@
                                 <h3 class="table-caption">Within-Region Pearson Correlations</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Correlation View">
-                                        <button type="button" class="seg-btn is-active" data-s5c-mode="table">Matrix Table</button>
+                                        <button type="button" class="seg-btn is-active" data-s5c-mode="table">Matrix</button>
                                         <button type="button" class="seg-btn" data-s5c-mode="heatmap">Interactive Heatmap</button>
                                         <button type="button" class="seg-btn" data-s5c-mode="r_img">Original R Plot</button>
                                     </div>
@@ -1642,7 +1651,7 @@
                                 <h3 class="table-caption">Matched-Sample Model Fit Comparison (N = 1,264)</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Model Fit View">
-                                        <button type="button" class="seg-btn is-active" data-s5f-mode="table">Comparison Table</button>
+                                        <button type="button" class="seg-btn is-active" data-s5f-mode="table">Comparison</button>
                                         <button type="button" class="seg-btn" data-s5f-mode="chart">Within R&sup2; Chart</button>
                                         <button type="button" class="seg-btn" data-s5f-mode="r_img">Original R Plot</button>
                                     </div>
@@ -1662,7 +1671,7 @@
                                 <h3 class="table-caption">Final Distributed-Lag Coefficients with Driscoll&ndash;Kraay Standard Errors</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Coefficients View">
-                                        <button type="button" class="seg-btn is-active" data-s5k-mode="table">Coefficients Table</button>
+                                        <button type="button" class="seg-btn is-active" data-s5k-mode="table">Coefficients</button>
                                         <button type="button" class="seg-btn" data-s5k-mode="forest">% Effect Forest Plot</button>
                                         <button type="button" class="seg-btn" data-s5k-mode="r_img">Original R Plot</button>
                                     </div>
@@ -1682,7 +1691,7 @@
                                 <h3 class="table-caption">Residual-Dependence Diagnostic Results &amp; Residual Summary</h3>
                                 <div class="chart-controls-row">
                                     <div class="seg-group" role="tablist" aria-label="SOP5 Diagnostics View">
-                                        <button type="button" class="seg-btn is-active" data-s5g-mode="table">Diagnostic Tables</button>
+                                        <button type="button" class="seg-btn is-active" data-s5g-mode="table">Diagnostics</button>
                                         <button type="button" class="seg-btn" data-s5g-mode="r_img">Original R Diagnostic Plots</button>
                                     </div>
                                 </div>
@@ -1893,6 +1902,39 @@
             </div>
         </section>
 
+        <section class="slide" data-title="Thank You" aria-label="Slide 13: Closing">
+            <div class="slide-frame">
+                <header class="slide-header">
+                    <div class="brand-mark">
+                        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 5L3 11.5L16 18L29 11.5L16 5Z" fill="#FFFFFF"/><path d="M8 15.2V21.5C8 23.7 11.6 25.5 16 25.5C20.4 25.5 24 23.7 24 21.5V15.2L16 19.2L8 15.2Z" fill="#FFFFFF" fill-opacity="0.92"/><path d="M27 12.8V21.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="22.8" r="1.5" fill="#FFFFFF"/></svg>
+                        <span>Cebu Technological University</span>
+                    </div>
+                    <div class="header-meta"><span>Dec 15, 2026</span></div>
+                </header>
+
+                <div class="closing-layout">
+                    <div class="glass-card closing-card reveal reveal-1">
+                        <span class="inline-pill reveal reveal-1">End of Presentation</span>
+
+                        <h2 class="closing-title reveal reveal-2">
+                            Thank You &amp; May God Bless Us All!
+                        </h2>
+
+                        <div class="closing-rule reveal reveal-3" aria-hidden="true"></div>
+
+                        <p class="closing-subtitle reveal reveal-3">
+                            With heartfelt gratitude to the Defense Panel and our Adviser for your guidance, wisdom, and support. We now welcome your questions and recommendations.
+                        </p>
+
+                        <div class="closing-meta-row reveal reveal-4">
+                            <span class="closing-chip">Abelo &bull; Besas &bull; Onto &bull; Sasil</span>
+                            <span class="closing-chip">Adviser: Liberty Grace Baay</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Slide Overview Drawer -->
@@ -1915,7 +1957,7 @@
     <nav class="nav-dock" aria-label="Slide Controls">
         <button class="nav-btn" id="prevBtn" type="button" title="Previous Slide (Left Arrow)" aria-label="Previous Slide">&#8592;</button>
         <button class="slide-counter-btn" id="counterBtn" type="button" aria-expanded="false" title="Open Slide List">
-            <span id="currentSlide">01</span> / <span id="totalSlides">12</span>
+            <span id="currentSlide">01</span> / <span id="totalSlides">13</span>
         </button>
         <button class="nav-btn" id="nextBtn" type="button" title="Next Slide (Right Arrow)" aria-label="Next Slide">&#8594;</button>
         <span class="nav-divider" aria-hidden="true"></span>

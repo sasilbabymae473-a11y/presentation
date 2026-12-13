@@ -161,6 +161,7 @@ html, body {
 
 .slide.has-focused-card .slide-header,
 .slide.has-focused-card .sop-top-bar,
+.slide.has-focused-card .compliance-header-row,
 .slide.has-focused-card .expandable-card:not(.is-card-focused) {
     opacity: 0.12 !important;
     pointer-events: none;
@@ -437,6 +438,77 @@ html, body {
     color: var(--text-primary);
     letter-spacing: 0.01em;
     padding: 4px 2px;
+}
+
+/* ==========================================================================
+   SLIDE 2: Compliance Checklist (HD Document Display)
+   ========================================================================== */
+.compliance-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.6vh, 18px);
+    padding: clamp(10px, 1.6vh, 20px) 0 clamp(4px, 0.8vh, 10px);
+}
+
+.compliance-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+
+.compliance-heading {
+    font-size: clamp(1.8rem, 2.8vw, 2.55rem);
+    padding-bottom: 10px;
+}
+
+.compliance-card {
+    flex: 1;
+    min-height: 0;
+    width: min(100%, 720px);
+    margin-left: auto;
+    margin-right: auto;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(44px, 5.4vh, 54px) clamp(16px, 2vw, 24px) clamp(14px, 2vh, 20px);
+}
+
+.compliance-stage-wrap {
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.compliance-img {
+    max-width: 100cqw;
+    max-height: 100cqh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 18px 42px rgba(4, 14, 28, 0.44);
+}
+
+.expandable-card.is-card-focused.compliance-card {
+    top: clamp(40px, 5vh, 54px);
+    width: auto;
+    max-width: min(920px, calc(100vw - 32px));
+    margin-left: auto;
+    margin-right: auto;
+    padding: clamp(48px, 5.8vh, 58px) clamp(18px, 2vw, 26px) clamp(14px, 2vh, 22px);
+}
+
+.expandable-card.is-card-focused .compliance-stage-wrap {
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
 }
 
 /* ==========================================================================
@@ -1681,6 +1753,75 @@ body.is-presenting .expandable-card.is-card-focused {
     font-size: clamp(0.98rem, 1.2vw, 1.12rem);
     line-height: 1.65;
     color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   SLIDE 13: Closing / Thank You & May God Bless Us All
+   ========================================================================== */
+.closing-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 2.5vh, 28px) 0;
+}
+
+.closing-card {
+    width: min(920px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(18px, 2.6vh, 28px);
+    padding: clamp(36px, 5.4vh, 56px) clamp(28px, 4.5vw, 60px);
+}
+
+.closing-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.15rem, 4vw, 3.6rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    text-shadow: 0 4px 24px rgba(10, 25, 42, 0.35);
+}
+
+.closing-rule {
+    width: min(100%, 440px);
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, rgba(159, 208, 255, 0.85) 25%, #ffffff 50%, rgba(159, 208, 255, 0.85) 75%, transparent 100%);
+}
+
+.closing-subtitle {
+    max-width: 660px;
+    font-family: var(--font-body);
+    font-size: clamp(0.98rem, 1.25vw, 1.18rem);
+    line-height: 1.7;
+    color: var(--text-secondary);
+}
+
+.closing-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.closing-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 20px;
+    border-radius: var(--radius-pill);
+    background: rgba(20, 46, 74, 0.44);
+    border: 1px solid rgba(159, 208, 255, 0.35);
+    font-family: var(--font-display);
+    font-size: clamp(0.84rem, 1vw, 0.96rem);
+    font-weight: 600;
+    color: var(--accent-ice);
+    letter-spacing: 0.01em;
 }
 
 /* ==========================================================================

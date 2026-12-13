@@ -130,16 +130,16 @@
 
             if (captionEl) {
                 captionEl.textContent = activeMode === 'ALL'
-                    ? "Figure 4.5 — Temporal Trends in Global Moran's I (2005–2024): KNN-2 vs KNN-3 (All 4 Variables)"
+                    ? "Temporal Trends in Global Moran's I (2005–2024): KNN-2 vs KNN-3 (All 4 Variables)"
                     : activeMode === 'R_IMG'
-                        ? "Figure 4.5 (Original R Plot) — Temporal Trends in Global Moran's I, 2005–2024"
-                        : `Figure 4.5 — Temporal Trends in Global Moran's I (2005–2024): ${VARS[activeMode]}`;
+                        ? "Original R Plot — Temporal Trends in Global Moran's I, 2005–2024"
+                        : `Temporal Trends in Global Moran's I (2005–2024): ${VARS[activeMode]}`;
             }
 
             if (activeMode === 'R_IMG') {
                 stage.innerHTML = `
                     <div class="r-proof-stage">
-                        <img class="r-proof-img" src="assets/sop4/SOP4_Global_MoransI_Temporal_Trends.png" alt="Figure 4.5 Original R Temporal Trends in Global Moran's I">
+                        <img class="r-proof-img" src="assets/sop4/SOP4_Global_MoransI_Temporal_Trends.png" alt="Original R Temporal Trends in Global Moran's I">
                     </div>
                 `;
                 return;
@@ -271,14 +271,14 @@
             btns.forEach((b) => b.classList.toggle('is-active', b.dataset.s46Mode === activeMode));
             if (captionEl) {
                 captionEl.textContent = activeMode === 'R_IMG'
-                    ? 'Figure 4.6 (Original R Plot) — Distribution of LISA Quadrant Classifications Under KNN-2 and KNN-3'
-                    : 'Figure 4.6 — Distribution of LISA Quadrant Classifications Under KNN-2 vs KNN-3 (All 4 Variables)';
+                    ? 'Original R Plot — Distribution of LISA Quadrant Classifications Under KNN-2 and KNN-3'
+                    : 'Distribution of LISA Quadrant Classifications Under KNN-2 vs KNN-3 (All 4 Variables)';
             }
 
             if (activeMode === 'R_IMG') {
                 stage.innerHTML = `
                     <div class="r-proof-stage">
-                        <img class="r-proof-img" src="assets/sop4/SOP4_LISA_Quadrant_Distribution_KNN_Comparison.png" alt="Figure 4.6 LISA Quadrant Distribution KNN Comparison">
+                        <img class="r-proof-img" src="assets/sop4/SOP4_LISA_Quadrant_Distribution_KNN_Comparison.png" alt="LISA Quadrant Distribution KNN Comparison">
                     </div>
                 `;
                 return;
@@ -362,10 +362,10 @@
         };
 
         const R_FIGURES = {
-            FIG41: { src: 'assets/sop4/SOP4_Rainfall_LISA_KNN2_2023_Q1.png', title: 'Figure 4.1 (Original R Map) — Rainfall LISA Map under KNN-2, 2023 Q1' },
-            FIG42: { src: 'assets/sop4/SOP4_Rainfall_LISA_KNN3_2023_Q1.png', title: 'Figure 4.2 (Original R Map) — Rainfall LISA Map under KNN-3, 2023 Q1' },
-            FIG43: { src: 'assets/sop4/SOP4_Four_Variable_LISA_Maps_KNN2_2023_Q1.png', title: 'Figure 4.3 (Original R Map) — Four-Variable LISA Maps under KNN-2, 2023 Q1' },
-            FIG44: { src: 'assets/sop4/SOP4_Four_Variable_LISA_Maps_KNN3_2023_Q1.png', title: 'Figure 4.4 (Original R Map) — Four-Variable LISA Maps under KNN-3, 2023 Q1' }
+            FIG41: { src: 'assets/sop4/SOP4_Rainfall_LISA_KNN2_2023_Q1.png', title: 'Original R Map — Rainfall LISA Map under KNN-2, 2023 Q1' },
+            FIG42: { src: 'assets/sop4/SOP4_Rainfall_LISA_KNN3_2023_Q1.png', title: 'Original R Map — Rainfall LISA Map under KNN-3, 2023 Q1' },
+            FIG43: { src: 'assets/sop4/SOP4_Four_Variable_LISA_Maps_KNN2_2023_Q1.png', title: 'Original R Map — Four-Variable LISA Maps under KNN-2, 2023 Q1' },
+            FIG44: { src: 'assets/sop4/SOP4_Four_Variable_LISA_Maps_KNN3_2023_Q1.png', title: 'Original R Map — Four-Variable LISA Maps under KNN-3, 2023 Q1' }
         };
 
         let activeMode = 'ALL'; // 'ALL' | 'rainfall' | 'rice' | 'tmax' | 'tmin' | 'FIG41' | 'FIG42' | 'FIG43' | 'FIG44'
