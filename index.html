@@ -1577,6 +1577,7 @@
                             <button type="button" class="jump-pill" data-scroll-target="sop5-fit">Model Fit</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-final-model">Final Model</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-coef">DK Coefficients</button>
+                            <button type="button" class="jump-pill" data-scroll-target="sop5-wald">Joint Wald Test</button>
                             <button type="button" class="jump-pill" data-scroll-target="sop5-diag">Residual Diagnostics</button>
                         </div>
                     </div>
@@ -1760,6 +1761,38 @@
                                 </div>
                             </div>
                             <div data-role="s5k-stage"></div>
+                        </article>
+
+                        <!-- 5b. Combined Joint Wald Test -->
+                        <article class="glass-card glass-card--has-pill sop1-table3-card expandable-card reveal reveal-3" id="sop5-wald" data-expandable>
+                            <div class="card-pill">Combined Joint Wald Test</div>
+                            <button type="button" class="card-focus-btn" aria-label="Expand Combined Joint Wald Test" title="Expand card (Esc to return)">
+                                <span class="focus-label-open">Expand</span>
+                                <span class="focus-label-close">Back (Esc)</span>
+                            </button>
+                            <h3 class="table-caption">Combined Joint Wald Test</h3>
+                            <div class="table-scroll">
+                                <table class="data-table data-table--compact">
+                                    <thead>
+                                        <tr>
+                                            <th>Test</th>
+                                            <th class="num">Wald &chi;&sup2;</th>
+                                            <th class="num">Degrees of freedom</th>
+                                            <th class="num">p-value</th>
+                                            <th>Decision</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="cell-region">Joint significance of six climate predictors</td>
+                                            <td class="num">408.2551</td>
+                                            <td class="num">6</td>
+                                            <td class="num">4.694159 &times; 10<sup>&minus;85</sup></td>
+                                            <td class="cell-peak">Reject H<sub>0</sub></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </article>
 
                         <!-- 6. Residual-Dependence Diagnostic Results -->
