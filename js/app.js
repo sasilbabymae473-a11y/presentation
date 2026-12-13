@@ -3085,19 +3085,384 @@
         if (!d || !card) return;
 
         const stage = card.querySelector('[data-role="s3bh-stage"]');
+        const mapStage = card.querySelector('[data-role="s3bh-map-stage"]');
         const caption = card.querySelector('[data-role="s3bh-caption"]');
         const filterGroup = card.querySelector('[data-role="s3bh-filter-group"]');
         const viewBtns = Array.from(card.querySelectorAll('[data-s3bh-view]'));
         const filterBtns = Array.from(card.querySelectorAll('[data-s3bh-filter]'));
         if (!stage) return;
 
-        let activeView = 'summary'; // 'summary' | 'full'
+        const VAR_ORDER = ['tmax', 'tmin', 'rainfall', 'rice'];
+        const bhRowIndex = new Map();
+        d.autocorrBhFull.forEach((r) => {
+            bhRowIndex.set(`${r.key}|${r.region}|${r.quarter}`, r);
+        });
+
+        let activeView = 'summary'; // 'summary' | 'full' | 'map'
         let activeFilter = 'bhSig';
+        let mapVar = 'tmax'; // 'all' | 'tmax' | 'tmin' | 'rainfall' | 'rice'
+        let mapQ = 'ALL'; // 'ALL' | 'Q1' | 'Q2' | 'Q3' | 'Q4'
+        let selectedGeoRegion = 'ALL';
+
+        function fmtBhBadge(r, isSingleRegion) {
+            if (!r) return '';
+            const star = r.bhSig ? '*' : '';
+            if (isSingleRegion) return `${r.lbPBh}${star}`;
+            const num = parseFloat(r.lbPBh);
+            if (!Number.isFinite(num)) return `${r.lbPBh}${star}`;
+            return `${num.toFixed(3)}${star}`;
+        }
+
+        function buildS3BhPanelSvg(varKey, quarterKey, compact) {
+            const geo = window.PH_REGION_MAP;
+            const meta = SOP3_VAR_META[varKey];
+            if (!geo || !meta) return '';
+
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const entries = isSingleRegion
+                ? [[selectedGeoRegion, geo.regions[selectedGeoRegion]]]
+                : Object.entries(geo.regions);
+            const vb = isSingleRegion
+                ? getPathBBox(geo.regions[selectedGeoRegion].d)
+                : { x: 0, y: 0, w: geo.width, h: geo.height };
+            const scale = Math.max(vb.w / geo.width, vb.h / geo.height);
+
+            const paths = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP3[geoName] || geoName;
+                const rec = bhRowIndex.get(`${varKey}|${sopName}|${quarterKey}`);
+                if (!rec) return '';
+                const fill = isSingleRegion ? '#25507d' : '#1b3a5c';
+                const stroke = isSingleRegion ? '#ffffff' : '#8ec5fc';
+                const sw = (isSingleRegion ? 1.8 : 0.9) * scale;
+                return `
+                    <path class="s3-bh-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-var="${varKey}" data-q="${quarterKey}"
+                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}"
+                        stroke-linejoin="round" style="cursor:pointer;"/>
+                `;
+            }).join('');
+
+            const labels = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP3[geoName] || geoName;
+                const rec = bhRowIndex.get(`${varKey}|${sopName}|${quarterKey}`);
+                if (!rec) return '';
+                const shortName = isSingleRegion ? sopName : (PH_SHORT_REG[geoName] || geoName);
+                const valLabel = fmtBhBadge(rec, isSingleRegion);
+                const fsName = (isSingleRegion ? (compact ? 13.5 : 15.5) : (compact ? 9.5 : 10.6)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 12.5 : 14.5) : (compact ? 8.6 : 9.6)) * scale;
+                const dy = (isSingleRegion ? 8.5 : 5.8) * scale;
+                const lStroke = (isSingleRegion ? 3.8 : 3.0) * scale;
+                return `
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
+                    <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
+                `;
+            }).join('');
+
+            const areaTitle = isSingleRegion ? (PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+            return `
+                <div class="t2-map-panel-head">
+                    <div>
+                        <div class="t2-map-panel-title">${meta.label} &bull; ${quarterKey}</div>
+                        <div class="t2-map-panel-sub">${areaTitle} &bull; BH p (* p_BH &lt; 0.05)</div>
+                    </div>
+                    ${isSingleRegion && !compact ? '<button type="button" class="t2-map-back-btn" data-role="s3bh-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                </div>
+                <div class="t2-map-svg-wrap">
+                    <svg class="hm-svg" viewBox="${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine BH-Adjusted Ljung-Box map for ${areaTitle} ${meta.label} ${quarterKey}">
+                        ${paths}
+                        ${labels}
+                    </svg>
+                </div>
+            `;
+        }
+
+        function wireS3BhMapEvents() {
+            if (!mapStage) return;
+            mapStage.querySelectorAll('[data-s3bh-map-var]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    mapVar = btn.dataset.s3bhMapVar;
+                    if (mapVar === 'all' && mapQ === 'ALL') mapQ = 'Q1';
+                    hideSharedTooltip();
+                    render();
+                });
+            });
+            mapStage.querySelectorAll('[data-s3bh-map-q]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    mapQ = btn.dataset.s3bhMapQ;
+                    if (mapVar === 'all' && mapQ === 'ALL') mapVar = 'tmax';
+                    hideSharedTooltip();
+                    render();
+                });
+            });
+            mapStage.querySelectorAll('[data-role="s3bh-map-all-btn"]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = 'ALL';
+                    hideSharedTooltip();
+                    render();
+                });
+            });
+
+            const regSelect = mapStage.querySelector('[data-role="s3bh-region-select"]');
+            if (regSelect) {
+                ['pointerdown', 'mousedown', 'click'].forEach((evtName) => {
+                    regSelect.addEventListener(evtName, (e) => e.stopPropagation());
+                });
+                regSelect.addEventListener('change', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = regSelect.value;
+                    hideSharedTooltip();
+                    render();
+                });
+            }
+
+            mapStage.querySelectorAll('.s3-bh-pick-row').forEach((row) => {
+                row.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const gKey = row.dataset.geo;
+                    if (gKey && window.PH_REGION_MAP?.regions[gKey]) {
+                        selectedGeoRegion = gKey;
+                        hideSharedTooltip();
+                        render();
+                    }
+                });
+            });
+
+            mapStage.querySelectorAll('.s3-bh-map-region').forEach((path) => {
+                path.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const gKey = path.dataset.geo;
+                    if (!gKey) return;
+                    selectedGeoRegion = selectedGeoRegion === gKey ? 'ALL' : gKey;
+                    hideSharedTooltip();
+                    render();
+                });
+                path.addEventListener('mousemove', (e) => {
+                    const gKey = path.dataset.geo;
+                    const sName = path.dataset.sop || (PH_TO_SOP3[gKey] || gKey);
+                    const vKey = path.dataset.var;
+                    const qKey = path.dataset.q;
+                    const r = bhRowIndex.get(`${vKey}|${sName}|${qKey}`);
+                    if (!r) return;
+                    const meta = SOP3_VAR_META[vKey];
+                    const sigStyle = r.bhSig ? 'color:#6ee7b7;font-weight:700;' : 'color:#cbd5e1;';
+                    showSharedTooltip(e.clientX, e.clientY, `
+                        <div class="tt-head">${r.region} &mdash; ${meta.label} (${r.quarter})</div>
+                        <div class="tt-row"><span>BH-Adjusted p:</span><strong>${r.lbPBh}</strong></div>
+                        <div class="tt-row"><span>Raw Ljung&ndash;Box p:</span><strong>${r.lbP}</strong></div>
+                        <div class="tt-row"><span>Ljung&ndash;Box Q:</span><strong>${r.lbStat}</strong></div>
+                        <div class="tt-row"><span>ACF1 / ACF2 / ACF3:</span><strong>${r.acf1} / ${r.acf2} / ${r.acf3}</strong></div>
+                        <div class="tt-row"><span>Residual SD (n=${r.n}):</span><strong>${r.residualSd}</strong></div>
+                        <div class="tt-row"><span>BH Status:</span><strong style="${sigStyle}">${r.bhSig ? 'Significant' : 'Not significant'}</strong></div>
+                    `);
+                });
+                path.addEventListener('mouseleave', hideSharedTooltip);
+            });
+        }
+
+        function renderS3BhMap() {
+            if (!mapStage) return;
+            const geo = window.PH_REGION_MAP;
+            if (!geo) {
+                mapStage.innerHTML = '<p style="padding:12px;color:#cbd5e1;">Map geometry not loaded.</p>';
+                return;
+            }
+
+            const orderedGeoKeys = Object.keys(geo.regions).sort((a, b) => {
+                const sa = PH_TO_SOP3[a] || a;
+                const sb = PH_TO_SOP3[b] || b;
+                return sa.localeCompare(sb);
+            });
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const areaTitle = isSingleRegion ? (PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+            const regionOptions = `
+                <option value="ALL" ${selectedGeoRegion === 'ALL' ? 'selected' : ''}>All 16 Regions</option>
+                ${orderedGeoKeys.map((gName) => `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${PH_TO_SOP3[gName] || gName}</option>`).join('')}
+            `;
+
+            const mapControlsBar = `
+                <div class="t2-inspector-top" style="margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div class="seg-group" role="tablist" aria-label="BH Map Variable">
+                            <button type="button" class="seg-btn ${mapVar === 'all' ? 'is-active' : ''}" data-s3bh-map-var="all">All 4 Vars</button>
+                            <button type="button" class="seg-btn ${mapVar === 'tmax' ? 'is-active' : ''}" data-s3bh-map-var="tmax">TMAX</button>
+                            <button type="button" class="seg-btn ${mapVar === 'tmin' ? 'is-active' : ''}" data-s3bh-map-var="tmin">TMIN</button>
+                            <button type="button" class="seg-btn ${mapVar === 'rainfall' ? 'is-active' : ''}" data-s3bh-map-var="rainfall">Rainfall</button>
+                            <button type="button" class="seg-btn ${mapVar === 'rice' ? 'is-active' : ''}" data-s3bh-map-var="rice">Rice</button>
+                        </div>
+                        <div class="seg-group" role="tablist" aria-label="BH Map Quarter">
+                            <button type="button" class="seg-btn ${mapQ === 'ALL' ? 'is-active' : ''}" data-s3bh-map-q="ALL">All Q</button>
+                            <button type="button" class="seg-btn ${mapQ === 'Q1' ? 'is-active' : ''}" data-s3bh-map-q="Q1">Q1</button>
+                            <button type="button" class="seg-btn ${mapQ === 'Q2' ? 'is-active' : ''}" data-s3bh-map-q="Q2">Q2</button>
+                            <button type="button" class="seg-btn ${mapQ === 'Q3' ? 'is-active' : ''}" data-s3bh-map-q="Q3">Q3</button>
+                            <button type="button" class="seg-btn ${mapQ === 'Q4' ? 'is-active' : ''}" data-s3bh-map-q="Q4">Q4</button>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        ${isSingleRegion ? '<button type="button" class="t2-map-back-btn" data-role="s3bh-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                        <select class="region-select" data-role="s3bh-region-select" aria-label="Select Region on BH Map">
+                            ${regionOptions}
+                        </select>
+                    </div>
+                </div>
+            `;
+
+            if (mapVar !== 'all' && mapQ !== 'ALL') {
+                const meta = SOP3_VAR_META[mapVar];
+                let inspectorBodyHtml = '';
+                if (!isSingleRegion) {
+                    const listRowsHtml = orderedGeoKeys.map((gKey) => {
+                        const sName = PH_TO_SOP3[gKey] || gKey;
+                        const r = bhRowIndex.get(`${mapVar}|${sName}|${mapQ}`);
+                        if (!r) return '';
+                        return `
+                            <tr class="s3-bh-pick-row" data-geo="${gKey}" style="cursor:pointer;">
+                                <td class="cell-region">${r.region}</td>
+                                <td class="num cell-peak">${r.lbPBh}</td>
+                                <td class="num">${r.lbP}</td>
+                                <td class="num">${r.lbStat}</td>
+                                <td class="num">${r.acf1}</td>
+                                <td style="${r.bhSig ? 'color:#6ee7b7;font-weight:700;' : ''}">${r.bhSig ? 'Significant' : 'Not significant'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">All 16 Regions &mdash; ${meta.label} (${mapQ})</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Region</th>
+                                        <th class="num">BH-Adjusted p</th>
+                                        <th class="num">Raw p</th>
+                                        <th class="num">Q</th>
+                                        <th class="num">ACF1</th>
+                                        <th>BH Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${listRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    const sopName = PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion;
+                    const qRowsHtml = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const r = bhRowIndex.get(`${mapVar}|${sopName}|${q}`);
+                        if (!r) return '';
+                        const isCurQ = q === mapQ;
+                        return `
+                            <tr class="${isCurQ ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${q}</td>
+                                <td class="num ${isCurQ ? 'cell-peak' : ''}">${r.lbPBh}</td>
+                                <td class="num">${r.lbP}</td>
+                                <td class="num">${r.lbStat}</td>
+                                <td class="num">${r.acf1}</td>
+                                <td style="${r.bhSig ? 'color:#6ee7b7;font-weight:700;' : ''}">${r.bhSig ? 'Significant' : 'Not significant'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    const crossVarHtml = VAR_ORDER.map((vk) => {
+                        const r = bhRowIndex.get(`${vk}|${sopName}|${mapQ}`);
+                        if (!r) return '';
+                        const m = SOP3_VAR_META[vk];
+                        const isCurV = vk === mapVar;
+                        return `
+                            <tr class="${isCurV ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${m.label}</td>
+                                <td class="num ${isCurV ? 'cell-peak' : ''}">${r.lbPBh}</td>
+                                <td class="num">${r.lbP}</td>
+                                <td class="num">${r.lbStat}</td>
+                                <td class="num">${r.acf1}</td>
+                                <td style="${r.bhSig ? 'color:#6ee7b7;font-weight:700;' : ''}">${r.bhSig ? 'Significant' : 'Not significant'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">${sopName} &mdash; ${meta.label} (Q1&ndash;Q4)</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Q</th>
+                                        <th class="num">BH-Adjusted p</th>
+                                        <th class="num">Raw p</th>
+                                        <th class="num">Q</th>
+                                        <th class="num">ACF1</th>
+                                        <th>BH Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${qRowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="t2-inspector-sub" style="margin-top:4px;">${sopName} &mdash; ALL VARIABLES (${mapQ})</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th class="num">BH-Adjusted p</th>
+                                        <th class="num">Raw p</th>
+                                        <th class="num">Q</th>
+                                        <th class="num">ACF1</th>
+                                        <th>BH Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${crossVarHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                mapStage.innerHTML = `
+                    ${mapControlsBar}
+                    <div class="t2-map-split">
+                        <div class="t2-map-panel">${buildS3BhPanelSvg(mapVar, mapQ, false)}</div>
+                        <div class="t2-map-inspector">
+                            ${inspectorBodyHtml}
+                        </div>
+                    </div>
+                `;
+            } else {
+                const panels = mapVar !== 'all'
+                    ? ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => ({ v: mapVar, q }))
+                    : VAR_ORDER.map((v) => ({ v, q: mapQ }));
+
+                mapStage.innerHTML = `
+                    ${mapControlsBar}
+                    <div class="t2-map-4grid">
+                        ${panels.map((p) => `<div class="t2-map-panel">${buildS3BhPanelSvg(p.v, p.q, true)}</div>`).join('')}
+                    </div>
+                `;
+            }
+
+            wireS3BhMapEvents();
+        }
 
         function render() {
             viewBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3bhView === activeView));
             filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s3bhFilter === activeFilter));
             if (filterGroup) filterGroup.hidden = activeView !== 'full';
+
+            stage.hidden = activeView === 'map';
+            if (mapStage) mapStage.hidden = activeView !== 'map';
+
+            if (activeView === 'map') {
+                const areaTxt = selectedGeoRegion === 'ALL' ? '16-Region Philippine Map' : `${PH_TO_SOP3[selectedGeoRegion] || selectedGeoRegion} Map`;
+                const varTxt = mapVar === 'all' ? 'All 4 Variables' : SOP3_VAR_META[mapVar].label;
+                const qTxt = mapQ === 'ALL' ? 'Q1–Q4' : mapQ;
+                if (caption) caption.textContent = `${areaTxt} — BH-Adjusted Ljung–Box p (${varTxt}, ${qTxt})`;
+                renderS3BhMap();
+                return;
+            }
+
+            hideSharedTooltip();
 
             if (activeView === 'summary') {
                 if (caption) caption.textContent = 'Benjamini–Hochberg (BH) Multiple-Testing Adjustment — Autocorrelation Summary & Raw Flagged Series (21)';
@@ -3210,6 +3575,9 @@
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 activeView = btn.dataset.s3bhView;
+                if (activeView === 'map' && ['tmax', 'tmin', 'rainfall', 'rice'].includes(activeFilter)) {
+                    mapVar = activeFilter;
+                }
                 render();
             });
         });
