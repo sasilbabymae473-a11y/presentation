@@ -440,8 +440,7 @@ window.initSop5 = function initSop5() {
                                 <text x="592" y="122" fill="#fb7185" font-size="22" font-weight="700" font-family="Outfit,sans-serif">${bgStat.toFixed(2)}</text>
                                 <rect x="780" y="103" width="100" height="22" rx="11" fill="rgba(251,113,133,0.2)" stroke="rgba(251,113,133,0.55)"/>
                                 <text x="830" y="118" text-anchor="middle" fill="#fecdd3" font-size="10" font-weight="700" font-family="Inter,sans-serif">p &lt; 0.001</text>
-                                <rect x="592" y="132" width="288" height="5" rx="2.5" fill="rgba(255,255,255,0.12)"/>
-                                <rect x="592" y="132" width="288" height="5" rx="2.5" fill="#fb7185"/>
+                                <rect x="592" y="132" width="288" height="3" rx="1.5" fill="#fb7185" fill-opacity="0.85"/>
                             </g>
 
                             <!-- Pesaran CD Card -->
@@ -452,8 +451,7 @@ window.initSop5 = function initSop5() {
                                 <text x="592" y="228" fill="#78beff" font-size="22" font-weight="700" font-family="Outfit,sans-serif">${cdStat.toFixed(3)}</text>
                                 <rect x="780" y="209" width="100" height="22" rx="11" fill="rgba(120,190,255,0.2)" stroke="rgba(120,190,255,0.55)"/>
                                 <text x="830" y="224" text-anchor="middle" fill="#dbeafe" font-size="10" font-weight="700" font-family="Inter,sans-serif">p &lt; 0.001</text>
-                                <rect x="592" y="238" width="288" height="5" rx="2.5" fill="rgba(255,255,255,0.12)"/>
-                                <rect x="592" y="238" width="180" height="5" rx="2.5" fill="#78beff"/>
+                                <rect x="592" y="238" width="288" height="3" rx="1.5" fill="#78beff" fill-opacity="0.85"/>
                             </g>
 
                             <!-- Takeaway Box -->
