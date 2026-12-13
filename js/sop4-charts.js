@@ -403,7 +403,7 @@
 
             const labels = showLabels ? Object.entries(geo.regions).map(([geoName, g]) => `
                 <text x="${g.cx}" y="${g.cy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
-                    stroke="#0b1b2e" stroke-width="2.4" paint-order="stroke" font-size="10.5" font-weight="700"
+                    stroke="#061322" stroke-width="3.0" paint-order="stroke" font-size="11.5" font-weight="700"
                     font-family="Inter,sans-serif" pointer-events="none">${SHORT_REG[geoName] || geoName}</text>
             `).join('') : '';
 
@@ -411,8 +411,8 @@
             const bhNote = bhCount > 0 ? ` • ${bhCount} BH-Sig Cluster(s)` : ' • 0 BH-Sig';
             return `
                 <svg class="hm-svg" viewBox="0 0 ${geo.width} ${geo.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine 16-region LISA map for ${VARS[vk]} (${knnKey})">
-                    <text x="12" y="20" fill="#ffffff" font-size="15" font-weight="700" font-family="Outfit,sans-serif">${VARS[vk]} (${knnKey.replace('KNN', 'KNN-')})</text>
-                    <text x="12" y="36" fill="#9fd0ff" font-size="11.5" font-weight="600" font-family="Inter,sans-serif">2023 Q1${bhNote}</text>
+                    <text x="12" y="22" fill="#ffffff" font-size="16" font-weight="700" font-family="Outfit,sans-serif">${VARS[vk]} (${knnKey.replace('KNN', 'KNN-')})</text>
+                    <text x="12" y="40" fill="#b8deff" font-size="12.5" font-weight="700" font-family="Inter,sans-serif">2023 Q1${bhNote}</text>
                     ${paths}
                     ${labels}
                 </svg>
@@ -613,17 +613,17 @@
             }).join('');
 
             const nodes = Object.entries(geo.regions).map(([geoName, g]) => `
-                <circle cx="${g.cx}" cy="${g.cy}" r="3.2" fill="#ffffff" stroke="#0b1b2e" stroke-width="1.1" pointer-events="none"/>
-                <text x="${g.cx}" y="${g.cy - 6}" text-anchor="middle" fill="#ffffff" stroke="#0b1b2e" stroke-width="2.2" paint-order="stroke"
-                    font-size="9.5" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${SHORT_REG[geoName] || geoName}</text>
+                <circle cx="${g.cx}" cy="${g.cy}" r="3.4" fill="#ffffff" stroke="#061322" stroke-width="1.2" pointer-events="none"/>
+                <text x="${g.cx}" y="${g.cy - 6.5}" text-anchor="middle" fill="#ffffff" stroke="#061322" stroke-width="2.8" paint-order="stroke"
+                    font-size="10.8" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${SHORT_REG[geoName] || geoName}</text>
             `).join('');
 
             return `
                 <div class="lisa-map-panel">
                     <svg class="hm-svg" viewBox="0 0 ${geo.width} ${geo.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Global Moran's I Philippine spatial map for ${varInfo.label} (${knnLabel})">
-                        <text x="12" y="20" fill="#ffffff" font-size="14.5" font-weight="700" font-family="Outfit,sans-serif">${varInfo.label} (${knnLabel})</text>
-                        <text x="12" y="37" fill="#9fd0ff" font-size="11" font-weight="700" font-family="Inter,sans-serif">Mean I = ${meanI.toFixed(4)} &bull; Raw Sig: ${rawSig}/${totalTests}</text>
-                        <text x="12" y="52" fill="#fde68a" font-size="10.2" font-weight="600" font-family="Inter,sans-serif">BH Sig: ${bhSig}/${totalTests} &bull; min p_BH = ${minAdjP}</text>
+                        <text x="12" y="22" fill="#ffffff" font-size="15.5" font-weight="700" font-family="Outfit,sans-serif">${varInfo.label} (${knnLabel})</text>
+                        <text x="12" y="40" fill="#b8deff" font-size="12" font-weight="700" font-family="Inter,sans-serif">Mean I = ${meanI.toFixed(4)} &bull; Raw Sig: ${rawSig}/${totalTests}</text>
+                        <text x="12" y="56" fill="#fde68a" font-size="11.2" font-weight="700" font-family="Inter,sans-serif">BH Sig: ${bhSig}/${totalTests} &bull; min p_BH = ${minAdjP}</text>
                         ${paths}
                         ${links}
                         ${nodes}

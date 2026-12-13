@@ -592,16 +592,16 @@
                     valLabel = formatMapNum(rec[quarterKey][2], varKey);
                 }
                 const shortName = isSingleRegion ? sopName.replace('REGION IV-A ', '').replace('REGION IV-B ', '') : (SHORT_REG[geoName] || geoName);
-                const fsName = (isSingleRegion ? (compact ? 11.5 : 13.5) : (compact ? 8.2 : 9.2)) * scale;
-                const fsVal = (isSingleRegion ? (compact ? 11 : 13) : (compact ? 7.6 : 8.5)) * scale;
-                const dy = (isSingleRegion ? 7 : 5) * scale;
-                const lStroke = (isSingleRegion ? 3.2 : 2.4) * scale;
+                const fsName = (isSingleRegion ? (compact ? 13.5 : 15.5) : (compact ? 9.5 : 10.6)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 13 : 15) : (compact ? 8.8 : 9.8)) * scale;
+                const dy = (isSingleRegion ? 8.5 : 5.8) * scale;
+                const lStroke = (isSingleRegion ? 3.8 : 3.0) * scale;
                 return `
-                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#9fd0ff"
-                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
                     <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
-                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
                 `;
             }).join('');
@@ -1276,16 +1276,16 @@
                     valLabel = hit ? fmtMapVal(hit.mean) : '';
                 }
                 const shortName = isSingleRegion ? sopName.replace('Region IV-A ', '').replace('Region IV-B ', '') : (PH_SHORT_REG[geoName] || geoName);
-                const fsName = (isSingleRegion ? (compact ? 11.5 : 13.5) : (compact ? 8.2 : 9.2)) * scale;
-                const fsVal = (isSingleRegion ? (compact ? 11 : 13) : (compact ? 7.6 : 8.5)) * scale;
-                const dy = (isSingleRegion ? 7 : 5) * scale;
-                const lStroke = (isSingleRegion ? 3.2 : 2.4) * scale;
+                const fsName = (isSingleRegion ? (compact ? 13.5 : 15.5) : (compact ? 9.5 : 10.6)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 13 : 15) : (compact ? 8.8 : 9.8)) * scale;
+                const dy = (isSingleRegion ? 8.5 : 5.8) * scale;
+                const lStroke = (isSingleRegion ? 3.8 : 3.0) * scale;
                 return `
-                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#9fd0ff"
-                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#b8deff"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
                     <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
-                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                        stroke="#061322" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
                 `;
             }).join('');

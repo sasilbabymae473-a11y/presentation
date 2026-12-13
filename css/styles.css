@@ -18,12 +18,12 @@
     --pill-bg: linear-gradient(180deg, #1b3f66 0%, #153252 100%);
     --pill-border: rgba(255, 255, 255, 0.62);
 
-    /* Typography & Accents */
+    /* Typography & Accents (High-Contrast Readability) */
     --text-primary: #ffffff;
-    --text-secondary: rgba(240, 246, 255, 0.88);
-    --text-muted: rgba(220, 234, 248, 0.68);
-    --accent-ice: #9fd0ff;
-    --divider-line: rgba(255, 255, 255, 0.72);
+    --text-secondary: #f1f7ff;
+    --text-muted: #cce0f7;
+    --accent-ice: #b8deff;
+    --divider-line: rgba(255, 255, 255, 0.82);
 
     /* Fonts */
     --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -547,7 +547,7 @@ html, body {
 
 .abstract-verbatim {
     font-family: var(--font-body);
-    font-size: clamp(0.95rem, 1.18vw, 1.18rem);
+    font-size: clamp(1.04rem, 1.28vw, 1.28rem);
     line-height: 1.72;
     color: var(--text-primary);
     text-align: justify;
@@ -556,10 +556,10 @@ html, body {
 
 .abstract-keywords {
     padding-top: clamp(14px, 1.8vh, 20px);
-    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    border-top: 1px solid rgba(255, 255, 255, 0.32);
     font-family: var(--font-body);
-    font-size: clamp(0.9rem, 1.1vw, 1.08rem);
-    line-height: 1.55;
+    font-size: clamp(0.98rem, 1.18vw, 1.16rem);
+    line-height: 1.6;
     color: var(--text-secondary);
 }
 
@@ -606,11 +606,11 @@ html, body {
 .jump-pill {
     padding: 7px 16px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(20, 46, 74, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    background: rgba(18, 42, 68, 0.72);
     color: var(--text-secondary);
     font-family: var(--font-display);
-    font-size: clamp(0.76rem, 0.9vw, 0.86rem);
+    font-size: clamp(0.84rem, 0.96vw, 0.96rem);
     font-weight: 600;
     cursor: pointer;
     transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
@@ -681,14 +681,14 @@ html, body {
 
 .doc-subheading {
     font-family: var(--font-display);
-    font-size: clamp(1.12rem, 1.45vw, 1.38rem);
+    font-size: clamp(1.22rem, 1.55vw, 1.48rem);
     font-weight: 700;
     color: var(--accent-ice);
     letter-spacing: 0.01em;
 }
 
 .doc-para {
-    font-size: clamp(0.94rem, 1.12vw, 1.1rem);
+    font-size: clamp(1.02rem, 1.22vw, 1.2rem);
     line-height: 1.68;
     color: var(--text-primary);
     text-align: justify;
@@ -708,14 +708,14 @@ html, body {
 
 .sop-questions-list > li {
     display: grid;
-    grid-template-columns: 28px 1fr;
+    grid-template-columns: 32px 1fr;
     gap: 10px;
-    padding: 13px 16px;
+    padding: 14px 18px;
     border-radius: 14px;
-    background: rgba(16, 40, 66, 0.36);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: clamp(0.93rem, 1.1vw, 1.07rem);
-    line-height: 1.62;
+    background: rgba(14, 35, 58, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: clamp(1.02rem, 1.2vw, 1.18rem);
+    line-height: 1.65;
     color: var(--text-primary);
 }
 
@@ -773,15 +773,15 @@ html, body {
 
 .specific-hyp-list li {
     display: grid;
-    grid-template-columns: 62px 1fr;
+    grid-template-columns: 68px 1fr;
     gap: 12px;
     align-items: baseline;
-    padding: 12px 16px;
+    padding: 13px 18px;
     border-radius: 13px;
-    background: rgba(16, 40, 66, 0.34);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: clamp(0.92rem, 1.08vw, 1.05rem);
-    line-height: 1.58;
+    background: rgba(14, 35, 58, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: clamp(1rem, 1.18vw, 1.15rem);
+    line-height: 1.6;
     color: var(--text-primary);
 }
 
@@ -872,7 +872,7 @@ html, body {
 
 .summary-kicker {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.9rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -890,11 +890,11 @@ html, body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 9px 12px;
+    padding: 10px 14px;
     border-radius: 11px;
-    background: rgba(16, 40, 66, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: clamp(0.78rem, 0.92vw, 0.9rem);
+    background: rgba(12, 31, 52, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: clamp(0.88rem, 1vw, 1rem);
 }
 
 .snapshot-item span {
@@ -904,7 +904,7 @@ html, body {
 .snapshot-item strong {
     font-family: var(--font-display);
     color: #ffffff;
-    font-weight: 600;
+    font-weight: 700;
     text-align: right;
 }
 
@@ -918,10 +918,10 @@ html, body {
 
 .table-caption {
     font-family: var(--font-display);
-    font-size: clamp(0.88rem, 1.05vw, 1.02rem);
-    font-weight: 600;
+    font-size: clamp(0.98rem, 1.18vw, 1.15rem);
+    font-weight: 700;
     font-style: italic;
-    color: var(--text-primary);
+    color: #ffffff;
     margin-bottom: 10px;
 }
 
@@ -934,6 +934,7 @@ html, body {
 
 .table2-header .table-caption {
     margin-bottom: 0;
+    padding-right: 92px;
 }
 
 .table2-controls {
@@ -960,9 +961,9 @@ html, body {
     background: transparent;
     color: var(--text-secondary);
     font-family: var(--font-display);
-    font-size: clamp(0.68rem, 0.78vw, 0.78rem);
+    font-size: clamp(0.8rem, 0.9vw, 0.92rem);
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 6px 12px;
     border-radius: var(--radius-pill);
     cursor: pointer;
     white-space: nowrap;
@@ -971,23 +972,23 @@ html, body {
 
 .seg-btn:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
 }
 
 .seg-btn.is-active {
-    background: var(--pill-bg);
-    color: var(--accent-ice);
-    box-shadow: 0 2px 8px rgba(6, 18, 32, 0.35);
+    background: #1d4a7a;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(6, 18, 32, 0.45);
 }
 
 .table-scroll {
     width: 100%;
     overflow: auto;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(14, 35, 58, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(10, 27, 46, 0.64);
     scrollbar-width: thin;
-    scrollbar-color: rgba(159, 208, 255, 0.45) rgba(255, 255, 255, 0.05);
+    scrollbar-color: rgba(159, 208, 255, 0.55) rgba(255, 255, 255, 0.08);
 }
 
 .table2-scroll {
@@ -1003,29 +1004,34 @@ html, body {
 
 .data-table th,
 .data-table td {
-    padding: clamp(7px, 1vh, 10px) 12px;
+    padding: clamp(8px, 1.1vh, 12px) 13px;
     text-align: left;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    font-size: clamp(0.78rem, 0.92vw, 0.9rem);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: clamp(0.9rem, 1.04vw, 1.04rem);
+    color: #ffffff;
     white-space: nowrap;
 }
 
 .data-table--compact th,
 .data-table--compact td {
-    padding: clamp(4px, 0.56vh, 7px) 10px;
-    font-size: clamp(0.72rem, 0.84vw, 0.82rem);
+    padding: clamp(6px, 0.78vh, 9px) 11px;
+    font-size: clamp(0.84rem, 0.96vw, 0.96rem);
+}
+
+.data-table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.035);
 }
 
 .data-table thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #17385a;
-    color: var(--accent-ice);
+    background: #133152;
+    color: #c8e4ff;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: clamp(0.72rem, 0.84vw, 0.82rem);
-    border-bottom: 1.5px solid rgba(255, 255, 255, 0.32);
+    font-size: clamp(0.84rem, 0.96vw, 0.96rem);
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.42);
 }
 
 .data-table th.num,
@@ -1034,7 +1040,7 @@ html, body {
 }
 
 .data-table tbody tr:hover {
-    background: rgba(159, 208, 255, 0.12);
+    background: rgba(159, 208, 255, 0.18);
 }
 
 .data-table tbody tr:last-child td {
@@ -1042,23 +1048,23 @@ html, body {
 }
 
 .data-table tbody tr.is-peak-row {
-    background: rgba(159, 208, 255, 0.14);
+    background: rgba(159, 208, 255, 0.18);
 }
 
 .cell-region {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 700;
     color: #ffffff;
 }
 
 .cell-peak {
-    color: #9ff7d1;
+    color: #a7f3d0;
     font-weight: 700;
 }
 
 .cell-low {
-    color: #ffd39b;
-    font-weight: 600;
+    color: #fde68a;
+    font-weight: 700;
 }
 
 /* ==========================================================================
@@ -1086,14 +1092,14 @@ html, body {
     top: 12px;
     right: 16px;
     z-index: 3;
-    padding: 5px 12px;
+    padding: 6px 14px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(159, 208, 255, 0.42);
-    background: rgba(20, 46, 74, 0.72);
-    color: var(--accent-ice);
+    border: 1px solid rgba(184, 222, 255, 0.55);
+    background: rgba(20, 46, 74, 0.86);
+    color: #ffffff;
     font-family: var(--font-display);
-    font-size: 0.74rem;
-    font-weight: 600;
+    font-size: 0.84rem;
+    font-weight: 700;
     cursor: pointer;
     transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
@@ -1169,17 +1175,17 @@ body.is-presenting .expandable-card.is-card-focused {
 
 .expandable-card.is-card-focused .data-table th,
 .expandable-card.is-card-focused .data-table td {
-    padding: clamp(5px, 0.72vh, 8px) 11px;
-    font-size: clamp(0.8rem, 0.94vw, 0.94rem);
+    padding: clamp(7px, 0.95vh, 11px) 13px;
+    font-size: clamp(0.94rem, 1.08vw, 1.08rem);
 }
 
 .expandable-card.is-card-focused .table-caption {
-    font-size: clamp(0.98rem, 1.25vw, 1.22rem);
+    font-size: clamp(1.1rem, 1.35vw, 1.32rem);
 }
 
 .expandable-card.is-card-focused .snapshot-item {
     padding: 14px 18px;
-    font-size: clamp(0.95rem, 1.15vw, 1.12rem);
+    font-size: clamp(1.02rem, 1.2vw, 1.18rem);
 }
 
 /* ==========================================================================
@@ -1224,13 +1230,13 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .region-select {
-    padding: 6px 12px;
+    padding: 7px 14px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(14, 34, 56, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    background: rgba(12, 31, 52, 0.92);
     color: #ffffff;
     font-family: var(--font-display);
-    font-size: clamp(0.72rem, 0.82vw, 0.82rem);
+    font-size: clamp(0.84rem, 0.95vw, 0.95rem);
     font-weight: 600;
     cursor: pointer;
 }
@@ -1249,13 +1255,13 @@ body.is-presenting .expandable-card.is-card-focused {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 11px;
+    padding: 6px 12px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: rgba(14, 34, 56, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: rgba(14, 34, 56, 0.76);
     color: #ffffff;
     font-family: var(--font-display);
-    font-size: clamp(0.7rem, 0.8vw, 0.78rem);
+    font-size: clamp(0.8rem, 0.92vw, 0.92rem);
     font-weight: 600;
     cursor: pointer;
     transition: opacity 160ms ease, background 160ms ease;
@@ -1371,9 +1377,9 @@ body.is-presenting .expandable-card.is-card-focused {
 
 .facet-title {
     font-family: var(--font-display);
-    font-size: clamp(0.66rem, 0.76vw, 0.76rem);
+    font-size: clamp(0.78rem, 0.9vw, 0.9rem);
     font-weight: 700;
-    color: var(--text-primary);
+    color: #ffffff;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
@@ -1395,16 +1401,16 @@ body.is-presenting .expandable-card.is-card-focused {
     position: fixed;
     z-index: 1200;
     pointer-events: none;
-    padding: 9px 12px;
-    border-radius: 11px;
-    background: rgba(10, 27, 46, 0.94);
-    border: 1px solid rgba(159, 208, 255, 0.52);
-    box-shadow: 0 12px 28px rgba(4, 14, 26, 0.55);
+    padding: 11px 15px;
+    border-radius: 12px;
+    background: rgba(8, 22, 38, 0.97);
+    border: 1.5px solid rgba(184, 222, 255, 0.65);
+    box-shadow: 0 12px 28px rgba(4, 14, 26, 0.62);
     backdrop-filter: blur(10px);
     color: #ffffff;
-    font-size: 0.78rem;
-    line-height: 1.45;
-    min-width: 168px;
+    font-size: 0.92rem;
+    line-height: 1.52;
+    min-width: 190px;
 }
 
 .tt-head {
@@ -1551,11 +1557,11 @@ body.is-presenting .expandable-card.is-card-focused {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 12px;
+    padding: 6px 13px;
     border-radius: var(--radius-pill);
-    background: rgba(16, 40, 66, 0.56);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    font-size: clamp(0.7rem, 0.8vw, 0.78rem);
+    background: rgba(14, 35, 58, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    font-size: clamp(0.8rem, 0.92vw, 0.92rem);
     color: var(--text-secondary);
 }
 
@@ -1564,7 +1570,44 @@ body.is-presenting .expandable-card.is-card-focused {
     font-family: var(--font-display);
 }
 
-/* SOP 2 Interactive Diverging Heatmap */
+/* SOP 2 Interactive Diverging Heatmap & Chart Legends */
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(10, 27, 46, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #f1f7ff;
+}
+
+.legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
 .hm-legend-bar {
     display: flex;
     align-items: center;
@@ -1572,7 +1615,8 @@ body.is-presenting .expandable-card.is-card-focused {
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 10px;
-    font-size: 0.74rem;
+    font-size: 0.86rem;
+    font-weight: 600;
     font-family: var(--font-display);
 }
 
@@ -1753,26 +1797,26 @@ body.is-presenting .expandable-card.is-card-focused {
 
 .t2-map-panel-title {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.98rem;
     font-weight: 700;
     color: #ffffff;
 }
 
 .t2-map-panel-sub {
-    font-size: 0.74rem;
+    font-size: 0.86rem;
     color: var(--accent-ice);
     font-weight: 600;
 }
 
 .t2-map-back-btn {
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(159, 208, 255, 0.42);
-    background: rgba(20, 46, 74, 0.78);
-    color: var(--accent-ice);
+    border: 1px solid rgba(184, 222, 255, 0.52);
+    background: rgba(20, 46, 74, 0.88);
+    color: #ffffff;
     font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 600;
+    font-size: 0.82rem;
+    font-weight: 700;
     cursor: pointer;
     flex-shrink: 0;
     transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
@@ -1811,9 +1855,9 @@ body.is-presenting .expandable-card.is-card-focused {
 }
 
 .t2-inspector-sub {
-    font-size: 0.74rem;
+    font-size: 0.86rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--accent-ice);
     margin: 2px 0 4px;
