@@ -511,12 +511,32 @@
         let activeT2View = 'table';
         let activeVar = 'rainfall';
         let activeQuarter = 'Q1';
-        let selectedGeoRegion = 'CAR';
+        let selectedGeoRegion = 'ALL';
 
         function formatMapNum(valStr, varKey) {
             const num = parseFloat(valStr);
             if (!Number.isFinite(num)) return valStr;
             return varKey === 'rainfall' ? Math.round(num).toString() : num.toFixed(1);
+        }
+
+        function getPathBBox(dStr) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            const re = /([+-]?\d+(?:\.\d+)?),([+-]?\d+(?:\.\d+)?)/g;
+            let m;
+            while ((m = re.exec(dStr)) !== null) {
+                const x = parseFloat(m[1]);
+                const y = parseFloat(m[2]);
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+            if (!Number.isFinite(minX)) return { x: 0, y: 0, w: 440, h: 620 };
+            const bw = Math.max(maxX - minX, 12);
+            const bh = Math.max(maxY - minY, 12);
+            const padX = Math.max(bw * 0.16, 8);
+            const padY = Math.max(bh * 0.16, 8);
+            return { x: minX - padX, y: minY - padY, w: bw + padX * 2, h: bh + padY * 2 };
         }
 
         function buildT2MapSvg(varKey, quarterKey, compact) {
@@ -527,22 +547,32 @@
             const regMap = {};
             varObj.regions.forEach((r) => { regMap[r.region] = r; });
 
-            const paths = Object.entries(geo.regions).map(([geoName, g]) => {
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const entries = isSingleRegion
+                ? [[selectedGeoRegion, geo.regions[selectedGeoRegion]]]
+                : Object.entries(geo.regions);
+
+            let vb = { x: 0, y: 0, w: geo.width, h: geo.height };
+            if (isSingleRegion) {
+                vb = getPathBBox(geo.regions[selectedGeoRegion].d);
+            }
+            const scale = Math.max(vb.w / geo.width, vb.h / geo.height);
+
+            const paths = entries.map(([geoName, g]) => {
                 const sopName = PH_TO_SOP1[geoName] || geoName;
                 const rec = regMap[sopName];
                 if (!rec) return '';
-                const isSel = !compact && geoName === selectedGeoRegion;
-                const fill = isSel ? '#2d5c8f' : '#1b3a5c';
-                const stroke = isSel ? '#ffffff' : '#8ec5fc';
-                const sw = isSel ? 2.1 : 0.9;
+                const fill = isSingleRegion ? '#25507d' : '#1b3a5c';
+                const stroke = isSingleRegion ? '#ffffff' : '#8ec5fc';
+                const sw = (isSingleRegion ? 1.8 : 0.9) * scale;
                 return `
                     <path class="t2-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-var="${varKey}" data-q="${quarterKey}"
-                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw}"
+                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}"
                         stroke-linejoin="round" style="cursor:pointer;"/>
                 `;
             }).join('');
 
-            const labels = Object.entries(geo.regions).map(([geoName, g]) => {
+            const labels = entries.map(([geoName, g]) => {
                 const sopName = PH_TO_SOP1[geoName] || geoName;
                 const rec = regMap[sopName];
                 if (!rec) return '';
@@ -553,27 +583,40 @@
                 } else {
                     valLabel = formatMapNum(rec[quarterKey][2], varKey);
                 }
-                const shortName = SHORT_REG[geoName] || geoName;
-                const fsName = compact ? 8.2 : 9.2;
-                const fsVal = compact ? 7.6 : 8.5;
+                const shortName = isSingleRegion ? sopName.replace('REGION IV-A ', '').replace('REGION IV-B ', '') : (SHORT_REG[geoName] || geoName);
+                const fsName = (isSingleRegion ? (compact ? 11.5 : 13.5) : (compact ? 8.2 : 9.2)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 11 : 13) : (compact ? 7.6 : 8.5)) * scale;
+                const dy = (isSingleRegion ? 7 : 5) * scale;
+                const lStroke = (isSingleRegion ? 3.2 : 2.4) * scale;
                 return `
-                    <text x="${g.cx}" y="${g.cy - 4}" text-anchor="middle" dominant-baseline="central" fill="#9fd0ff"
-                        stroke="#09192b" stroke-width="2.4" paint-order="stroke" font-size="${fsName}" font-weight="700"
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#9fd0ff"
+                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
-                    <text x="${g.cx}" y="${g.cy + 6}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
-                        stroke="#09192b" stroke-width="2.4" paint-order="stroke" font-size="${fsVal}" font-weight="700"
+                    <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
+                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
                         font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
                 `;
             }).join('');
 
             const titleQ = quarterKey === 'SUMMARY' ? 'Q1–Q4 Overall Mean' : `${quarterKey} Mean`;
+            const titleArea = isSingleRegion
+                ? `${PH_TO_SOP1[selectedGeoRegion] || selectedGeoRegion}`
+                : 'All 16 Regions';
+
             return `
-                <svg class="hm-svg" viewBox="0 0 ${geo.width} ${geo.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine 16-region map for ${varObj.label} ${titleQ}">
-                    <text x="12" y="20" fill="#ffffff" font-size="${compact ? 13.5 : 14.5}" font-weight="700" font-family="Outfit,sans-serif">${varObj.shortLabel} (${varObj.unit})</text>
-                    <text x="12" y="36" fill="#9fd0ff" font-size="${compact ? 10.5 : 11.2}" font-weight="600" font-family="Inter,sans-serif">${titleQ}</text>
-                    ${paths}
-                    ${labels}
-                </svg>
+                <div class="t2-map-panel-head">
+                    <div>
+                        <div class="t2-map-panel-title">${varObj.shortLabel} (${varObj.unit}) &bull; ${titleQ}</div>
+                        <div class="t2-map-panel-sub">${titleArea}</div>
+                    </div>
+                    ${isSingleRegion && !compact ? '<button type="button" class="t2-map-back-btn" data-role="t2-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                </div>
+                <div class="t2-map-svg-wrap">
+                    <svg class="hm-svg" viewBox="${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine map for ${titleArea} ${varObj.label} ${titleQ}">
+                        ${paths}
+                        ${labels}
+                    </svg>
+                </div>
             `;
         }
 
@@ -586,56 +629,153 @@
                 return;
             }
 
+            const orderedGeoKeys = Object.keys(geo.regions).sort((a, b) => {
+                const sa = PH_TO_SOP1[a] || a;
+                const sb = PH_TO_SOP1[b] || b;
+                return sa.localeCompare(sb);
+            });
+
             if (activeQuarter === 'ALL') {
+                const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+                const areaTitle = isSingleRegion ? (PH_TO_SOP1[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
                 t2MapStage.innerHTML = `
+                    <div class="t2-inspector-top" style="margin-bottom:6px;">
+                        <span class="t2-inspector-sub">${areaTitle} &bull; ${varObj.label} (Q1–Q4)</span>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            ${isSingleRegion ? '<button type="button" class="t2-map-back-btn" data-role="t2-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                            <select class="region-select" data-role="t2-region-select" aria-label="Select Region on Map">
+                                <option value="ALL" ${selectedGeoRegion === 'ALL' ? 'selected' : ''}>All 16 Regions</option>
+                                ${orderedGeoKeys.map((gName) => `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${PH_TO_SOP1[gName] || gName}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
                     <div class="t2-map-4grid">
-                        ${['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `<div class="lisa-map-panel">${buildT2MapSvg(activeVar, q, true)}</div>`).join('')}
+                        ${['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `<div class="t2-map-panel">${buildT2MapSvg(activeVar, q, true)}</div>`).join('')}
                     </div>
                 `;
             } else {
-                const sopName = PH_TO_SOP1[selectedGeoRegion] || selectedGeoRegion;
-                const findReg = (vk) => data.variables[vk]?.regions.find((r) => r.region === sopName);
-                const activeReg = findReg(activeVar);
-                const rainReg = findReg('rainfall');
-                const tmaxReg = findReg('tmax');
-                const tminReg = findReg('tmin');
+                const regionOptions = `
+                    <option value="ALL" ${selectedGeoRegion === 'ALL' ? 'selected' : ''}>All 16 Regions</option>
+                    ${orderedGeoKeys.map((gName) => `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${PH_TO_SOP1[gName] || gName}</option>`).join('')}
+                `;
 
-                const regionOptions = Object.keys(geo.regions).map((gName) => {
-                    const sName = PH_TO_SOP1[gName] || gName;
-                    return `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${sName}</option>`;
-                }).join('');
+                let inspectorBodyHtml = '';
+                if (selectedGeoRegion === 'ALL') {
+                    const listRowsHtml = varObj.regions.map((reg) => {
+                        const geoMatch = Object.keys(PH_TO_SOP1).find((gk) => PH_TO_SOP1[gk] === reg.region) || reg.region;
+                        if (activeQuarter === 'SUMMARY') {
+                            const avg = ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => s + parseFloat(reg[q][2]), 0) / 4;
+                            return `
+                                <tr class="t2-reg-pick-row" data-geo="${geoMatch}" style="cursor:pointer;">
+                                    <td class="cell-region">${reg.region}</td>
+                                    <td class="num">${reg.Q1[2]}</td>
+                                    <td class="num">${reg.Q2[2]}</td>
+                                    <td class="num">${reg.Q3[2]}</td>
+                                    <td class="num">${reg.Q4[2]}</td>
+                                    <td class="num cell-peak">${avg.toFixed(4)}</td>
+                                </tr>
+                            `;
+                        }
+                        const [mn, mx, mean, med, sd] = reg[activeQuarter];
+                        return `
+                            <tr class="t2-reg-pick-row" data-geo="${geoMatch}" style="cursor:pointer;">
+                                <td class="cell-region">${reg.region}</td>
+                                <td class="num">${mn}</td>
+                                <td class="num">${mx}</td>
+                                <td class="num cell-peak">${mean}</td>
+                                <td class="num">${med}</td>
+                                <td class="num">${sd}</td>
+                            </tr>
+                        `;
+                    }).join('');
 
-                const qRowsHtml = activeReg ? ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
-                    const [mn, mx, mean, med, sd] = activeReg[q];
-                    const isActiveQ = q === activeQuarter;
-                    return `
-                        <tr class="${isActiveQ ? 'is-peak-row' : ''}">
-                            <td class="cell-region">${q}</td>
-                            <td class="num">${mn}</td>
-                            <td class="num">${mx}</td>
-                            <td class="num ${isActiveQ ? 'cell-peak' : ''}">${mean}</td>
-                            <td class="num">${med}</td>
-                            <td class="num">${sd}</td>
-                        </tr>
+                    const listHeadHtml = activeQuarter === 'SUMMARY'
+                        ? '<tr><th>Region</th><th class="num">Q1</th><th class="num">Q2</th><th class="num">Q3</th><th class="num">Q4</th><th class="num">Mean</th></tr>'
+                        : '<tr><th>Region</th><th class="num">Min</th><th class="num">Max</th><th class="num">Mean</th><th class="num">Median</th><th class="num">SD</th></tr>';
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">All 16 Regions &mdash; ${varObj.label} (${activeQuarter === 'SUMMARY' ? 'Q1–Q4 Means' : activeQuarter})</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>${listHeadHtml}</thead>
+                                <tbody>${listRowsHtml}</tbody>
+                            </table>
+                        </div>
                     `;
-                }).join('') : '';
+                } else {
+                    const sopName = PH_TO_SOP1[selectedGeoRegion] || selectedGeoRegion;
+                    const findReg = (vk) => data.variables[vk]?.regions.find((r) => r.region === sopName);
+                    const activeReg = findReg(activeVar);
+                    const rainReg = findReg('rainfall');
+                    const tmaxReg = findReg('tmax');
+                    const tminReg = findReg('tmin');
 
-                const crossRowsHtml = [
-                    { label: 'Rainfall (mm)', reg: rainReg },
-                    { label: 'TMAX (°C)', reg: tmaxReg },
-                    { label: 'TMIN (°C)', reg: tminReg }
-                ].map((item) => {
-                    if (!item.reg) return '';
-                    const isCurVar = (item.label.startsWith('Rainfall') && activeVar === 'rainfall')
-                        || (item.label.startsWith('TMAX') && activeVar === 'tmax')
-                        || (item.label.startsWith('TMIN') && activeVar === 'tmin');
-                    return `
-                        <tr class="${isCurVar ? 'is-peak-row' : ''}">
-                            <td class="cell-region">${item.label}</td>
-                            ${['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `<td class="num ${q === activeQuarter && isCurVar ? 'cell-peak' : ''}">${item.reg[q][2]}</td>`).join('')}
-                        </tr>
+                    const qRowsHtml = activeReg ? ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const [mn, mx, mean, med, sd] = activeReg[q];
+                        const isActiveQ = q === activeQuarter;
+                        return `
+                            <tr class="${isActiveQ ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${q}</td>
+                                <td class="num">${mn}</td>
+                                <td class="num">${mx}</td>
+                                <td class="num ${isActiveQ ? 'cell-peak' : ''}">${mean}</td>
+                                <td class="num">${med}</td>
+                                <td class="num">${sd}</td>
+                            </tr>
+                        `;
+                    }).join('') : '';
+
+                    const crossRowsHtml = [
+                        { label: 'Rainfall (mm)', reg: rainReg },
+                        { label: 'TMAX (°C)', reg: tmaxReg },
+                        { label: 'TMIN (°C)', reg: tminReg }
+                    ].map((item) => {
+                        if (!item.reg) return '';
+                        const isCurVar = (item.label.startsWith('Rainfall') && activeVar === 'rainfall')
+                            || (item.label.startsWith('TMAX') && activeVar === 'tmax')
+                            || (item.label.startsWith('TMIN') && activeVar === 'tmin');
+                        return `
+                            <tr class="${isCurVar ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${item.label}</td>
+                                ${['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `<td class="num ${q === activeQuarter && isCurVar ? 'cell-peak' : ''}">${item.reg[q][2]}</td>`).join('')}
+                            </tr>
+                        `;
+                    }).join('');
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">${sopName} &mdash; ${varObj.label} (Q1–Q4)</div>
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Q</th>
+                                        <th class="num">Min</th>
+                                        <th class="num">Max</th>
+                                        <th class="num">Mean</th>
+                                        <th class="num">Median</th>
+                                        <th class="num">SD</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${qRowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="t2-inspector-sub">${sopName} &mdash; All Variables Mean (Q1–Q4)</div>
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Variable</th>
+                                        <th class="num">Q1</th>
+                                        <th class="num">Q2</th>
+                                        <th class="num">Q3</th>
+                                        <th class="num">Q4</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${crossRowsHtml}</tbody>
+                            </table>
+                        </div>
                     `;
-                }).join('');
+                }
 
                 t2MapStage.innerHTML = `
                     <div class="t2-map-split">
@@ -647,54 +787,40 @@
                                     ${regionOptions}
                                 </select>
                             </div>
-                            <div class="t2-inspector-sub">${sopName} &mdash; ${varObj.label} (Q1–Q4)</div>
-                            <div class="table-scroll">
-                                <table class="data-table data-table--compact">
-                                    <thead>
-                                        <tr>
-                                            <th>Q</th>
-                                            <th class="num">Min</th>
-                                            <th class="num">Max</th>
-                                            <th class="num">Mean</th>
-                                            <th class="num">Median</th>
-                                            <th class="num">SD</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>${qRowsHtml}</tbody>
-                                </table>
-                            </div>
-                            <div class="t2-inspector-sub">${sopName} &mdash; All Variables Mean (Q1–Q4)</div>
-                            <div class="table-scroll">
-                                <table class="data-table data-table--compact">
-                                    <thead>
-                                        <tr>
-                                            <th>Variable</th>
-                                            <th class="num">Q1</th>
-                                            <th class="num">Q2</th>
-                                            <th class="num">Q3</th>
-                                            <th class="num">Q4</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>${crossRowsHtml}</tbody>
-                                </table>
-                            </div>
+                            ${inspectorBodyHtml}
                         </div>
                     </div>
                 `;
+            }
 
-                const regSel = t2MapStage.querySelector('[data-role="t2-region-select"]');
-                regSel?.addEventListener('change', (e) => {
+            const regSel = t2MapStage.querySelector('[data-role="t2-region-select"]');
+            regSel?.addEventListener('change', (e) => {
+                e.stopPropagation();
+                selectedGeoRegion = regSel.value;
+                renderT2Map();
+            });
+
+            t2MapStage.querySelectorAll('[data-role="t2-map-all-btn"]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    selectedGeoRegion = regSel.value;
+                    selectedGeoRegion = 'ALL';
                     renderT2Map();
                 });
-            }
+            });
+
+            t2MapStage.querySelectorAll('.t2-reg-pick-row').forEach((rowEl) => {
+                rowEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = rowEl.dataset.geo;
+                    renderT2Map();
+                });
+            });
 
             t2MapStage.querySelectorAll('.t2-map-region').forEach((el) => {
                 el.addEventListener('click', (e) => {
                     e.stopPropagation();
                     selectedGeoRegion = el.dataset.geo;
-                    if (activeQuarter !== 'ALL') renderT2Map();
+                    renderT2Map();
                 });
                 el.addEventListener('mousemove', (e) => {
                     const vKey = el.dataset.var;
