@@ -1056,11 +1056,16 @@
                             </button>
 
                             <div class="chart-toolbar">
-                                <h3 class="table-caption">
+                                <h3 class="table-caption" data-role="s3-qmk-caption">
                                     Quarter-specific Mann&ndash;Kendall and Sen's slope results (<span id="sop3QmkShowing">256</span> rows)
                                 </h3>
 
                                 <div class="chart-controls-row">
+                                    <div class="seg-group" role="tablist" aria-label="Quarter-Specific MK View">
+                                        <button type="button" class="seg-btn is-active" data-s3-qmk-view="table">Table</button>
+                                        <button type="button" class="seg-btn" data-s3-qmk-view="map">Visual Map</button>
+                                    </div>
+
                                     <div class="seg-group" role="tablist" aria-label="Filter Quarter-Specific MK Variable">
                                         <button type="button" class="seg-btn is-active" data-s3-qmk-var="all">All Variables (256)</button>
                                         <button type="button" class="seg-btn" data-s3-qmk-var="tmax">TMAX</button>
@@ -1079,7 +1084,7 @@
                                 </div>
                             </div>
 
-                            <div class="table-scroll sop2-table-scroll">
+                            <div class="table-scroll sop2-table-scroll" data-role="s3-qmk-table-wrap">
                                 <table class="data-table data-table--compact" id="sop3QmkTable">
                                     <thead>
                                         <tr>
@@ -1106,6 +1111,7 @@
                                     <tbody id="sop3QmkBody"></tbody>
                                 </table>
                             </div>
+                            <div class="sop1-chart-stage sop1-t2-map-stage" data-role="s3-qmk-map-stage" hidden></div>
                         </article>
 
                         <!-- 3. Quarter-Specific MK & Sen's Slope Plots -->
