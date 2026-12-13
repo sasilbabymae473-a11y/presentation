@@ -1280,6 +1280,11 @@ body.is-presenting .expandable-card.is-card-focused {
 .swatch-tmax { background: #ffb074; }
 .swatch-tmin { background: #6ee7b7; }
 
+.sop1-chart-stage[hidden],
+.table-scroll[hidden] {
+    display: none !important;
+}
+
 .sop1-chart-stage {
     width: 100%;
     min-height: 0;
@@ -1289,7 +1294,12 @@ body.is-presenting .expandable-card.is-card-focused {
     padding: 12px;
 }
 
-.expandable-card.is-card-focused .sop1-chart-stage {
+.expandable-card.is-card-focused .sop1-chart-stage[hidden],
+.table-scroll[hidden] {
+    display: none !important;
+}
+
+.sop1-chart-stage {
     flex: 1 1 0%;
     min-height: 0;
     display: flex;

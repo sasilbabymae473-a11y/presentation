@@ -515,4 +515,189 @@
 
         render();
     };
+
+    // ----------------------------------------------------------------------
+    // Global Moran's I Spatial Weights & Mean I Philippine Visual Map (#sop4-t42)
+    // ----------------------------------------------------------------------
+    window.initSop4GlobalMap = function initSop4GlobalMap() {
+        const geo = window.PH_REGION_MAP;
+        const tbl = window.SOP4_DATA?.tables?.[1];
+        const card = document.getElementById('sop4-t42');
+        if (!geo || !tbl || !card) return;
+
+        const tableWrap = card.querySelector('[data-role="s42-table-wrap"]');
+        const mapStage = card.querySelector('[data-role="s42-map-stage"]');
+        const captionEl = card.querySelector('[data-role="s42-caption"]');
+        const knnGroup = card.querySelector('[data-role="s42-knn-group"]');
+        const modeBtns = Array.from(card.querySelectorAll('[data-s42-mode]'));
+        const knnBtns = Array.from(card.querySelectorAll('[data-s42-knn]'));
+        if (!tableWrap || !mapStage) return;
+
+        const SHORT_REG = {
+            'BARMM': 'BARMM', 'CAR': 'CAR', 'Region I': 'I', 'Region II': 'II',
+            'Region III': 'III', 'CALABARZON': 'IV-A', 'MIMAROPA': 'IV-B',
+            'Region V': 'V', 'Region VI': 'VI', 'Region VII': 'VII',
+            'Region VIII': 'VIII', 'Region IX': 'IX', 'Region X': 'X',
+            'Region XI': 'XI', 'Region XII': 'XII', 'Region XIII': 'XIII'
+        };
+
+        const VARS_ORDER = [
+            { key: 'Rainfall', label: 'Rainfall' },
+            { key: 'Rice_Production', label: 'Rice Production' },
+            { key: 'TMAX', label: 'TMAX' },
+            { key: 'TMIN', label: 'TMIN' }
+        ];
+
+        let activeMode = 'table';
+        let activeKnn = 'KNN-2';
+
+        function computeSymmetricKnn(kVal) {
+            const entries = Object.entries(geo.regions);
+            const adj = {};
+            entries.forEach(([name]) => { adj[name] = new Set(); });
+            entries.forEach(([r1, g1]) => {
+                const dists = entries
+                    .filter(([r2]) => r2 !== r1)
+                    .map(([r2, g2]) => ({
+                        r2,
+                        d: Math.hypot(g1.cx - g2.cx, g1.cy - g2.cy)
+                    }))
+                    .sort((a, b) => a.d - b.d)
+                    .slice(0, kVal);
+                dists.forEach(({ r2 }) => {
+                    adj[r1].add(r2);
+                    adj[r2].add(r1);
+                });
+            });
+            const edges = [];
+            const seen = new Set();
+            Object.entries(adj).forEach(([a, setB]) => {
+                setB.forEach((b) => {
+                    const pair = a < b ? `${a}|${b}` : `${b}|${a}`;
+                    if (!seen.has(pair)) {
+                        seen.add(pair);
+                        edges.push([a, b]);
+                    }
+                });
+            });
+            return { adj, edges };
+        }
+
+        function styleForMeanI(meanI) {
+            if (meanI < 0) return { fill: '#f59e0b', op: 0.72, stroke: '#fef3c7', line: '#fde68a' };
+            if (meanI < 0.08) return { fill: '#64748b', op: 0.76, stroke: '#e2e8f0', line: '#cbd5e1' };
+            if (meanI < 0.18) return { fill: '#3b82f6', op: 0.78, stroke: '#bfdbfe', line: '#93c5fd' };
+            if (meanI < 0.28) return { fill: '#0ea5e9', op: 0.84, stroke: '#bae6fd', line: '#7dd3fc' };
+            return { fill: '#06b6d4', op: 0.90, stroke: '#cffafe', line: '#67e8f9' };
+        }
+
+        function buildPanel(varInfo, knnLabel, graph) {
+            const row = tbl.rows.find((r) => r[0] === varInfo.key && r[1] === knnLabel);
+            if (!row) return '';
+            const totalTests = row[2];
+            const rawSig = row[3];
+            const bhSig = row[4];
+            const meanI = parseFloat(row[5]);
+            const minP = row[6];
+            const minAdjP = row[7];
+            const st = styleForMeanI(meanI);
+
+            const paths = Object.entries(geo.regions).map(([geoName, g]) => `
+                <path class="s42-region s4m-region" data-var="${varInfo.key}" data-vlabel="${varInfo.label}" data-knn="${knnLabel}" data-geo="${geoName}"
+                    d="${g.d}" fill="${st.fill}" fill-opacity="${st.op}" stroke="#0f172a" stroke-width="0.8" stroke-linejoin="round" style="cursor:pointer;"/>
+            `).join('');
+
+            const links = graph.edges.map(([a, b]) => {
+                const ga = geo.regions[a], gb = geo.regions[b];
+                return `<line x1="${ga.cx}" y1="${ga.cy}" x2="${gb.cx}" y2="${gb.cy}" stroke="${st.line}" stroke-opacity="0.72" stroke-width="1.35" pointer-events="none"/>`;
+            }).join('');
+
+            const nodes = Object.entries(geo.regions).map(([geoName, g]) => `
+                <circle cx="${g.cx}" cy="${g.cy}" r="3.2" fill="#ffffff" stroke="#0b1b2e" stroke-width="1.1" pointer-events="none"/>
+                <text x="${g.cx}" y="${g.cy - 6}" text-anchor="middle" fill="#ffffff" stroke="#0b1b2e" stroke-width="2.2" paint-order="stroke"
+                    font-size="9.5" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${SHORT_REG[geoName] || geoName}</text>
+            `).join('');
+
+            return `
+                <div class="lisa-map-panel">
+                    <svg class="hm-svg" viewBox="0 0 ${geo.width} ${geo.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Global Moran's I Philippine spatial map for ${varInfo.label} (${knnLabel})">
+                        <text x="12" y="20" fill="#ffffff" font-size="14.5" font-weight="700" font-family="Outfit,sans-serif">${varInfo.label} (${knnLabel})</text>
+                        <text x="12" y="37" fill="#9fd0ff" font-size="11" font-weight="700" font-family="Inter,sans-serif">Mean I = ${meanI.toFixed(4)} &bull; Raw Sig: ${rawSig}/${totalTests}</text>
+                        <text x="12" y="52" fill="#fde68a" font-size="10.2" font-weight="600" font-family="Inter,sans-serif">BH Sig: ${bhSig}/${totalTests} &bull; min p_BH = ${minAdjP}</text>
+                        ${paths}
+                        ${links}
+                        ${nodes}
+                    </svg>
+                </div>
+            `;
+        }
+
+        function render() {
+            hideTooltip();
+            modeBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s42Mode === activeMode));
+            knnBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.s42Knn === activeKnn));
+
+            const isMap = activeMode === 'map';
+            tableWrap.hidden = isMap;
+            mapStage.hidden = !isMap;
+            if (knnGroup) knnGroup.hidden = !isMap;
+
+            if (captionEl) {
+                captionEl.textContent = isMap
+                    ? `Global Moran’s I Philippine Spatial Weights & Mean I Map — 16 Analytical Regions (${activeKnn})`
+                    : 'Global Moran’s I Summary by Variable and Spatial Weights';
+            }
+
+            if (!isMap) return;
+
+            const kVal = activeKnn === 'KNN-3' ? 3 : 2;
+            const graph = computeSymmetricKnn(kVal);
+
+            mapStage.innerHTML = `
+                <div class="lisa-map-4grid">
+                    ${VARS_ORDER.map((v) => buildPanel(v, activeKnn, graph)).join('')}
+                </div>
+                <div class="chart-legend" style="margin-top:10px;" aria-label="Global Moran's I Map Legend">
+                    <div class="legend-items">
+                        <span class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span>Stronger Positive Mean I (&ge; 0.28)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span>Moderate Positive (0.18–0.28)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Weak Positive (0.08–0.18)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>Near Zero (0.00–0.08)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Negative (&lt; 0.00)</span>
+                        <span class="legend-item hm-leg-note">&bull; Lines show ${activeKnn} spatial neighbor network across all 16 regions (0 BH-significant quarters)</span>
+                    </div>
+                </div>
+            `;
+
+            mapStage.querySelectorAll('.s42-region').forEach((el) => {
+                el.addEventListener('mousemove', (e) => {
+                    const row = tbl.rows.find((r) => r[0] === el.dataset.var && r[1] === el.dataset.knn);
+                    if (!row) return;
+                    const neighbors = Array.from(graph.adj[el.dataset.geo] || []).join(', ');
+                    showTooltip(e.clientX, e.clientY, `
+                        <div class="tt-head">${el.dataset.geo} &bull; ${el.dataset.vlabel} (${el.dataset.knn})</div>
+                        <div class="tt-row">Mean Global Moran's I: <strong>${row[5]}</strong></div>
+                        <div class="tt-row">Raw Significant: <strong>${row[3]}/${row[2]}</strong> &bull; BH Significant: <strong>${row[4]}/${row[2]}</strong></div>
+                        <div class="tt-row">Min p: <strong>${row[6]}</strong> &bull; Min Adjusted p: <strong>${row[7]}</strong></div>
+                        <div class="tt-row">${el.dataset.knn} Neighbors: <strong>${neighbors}</strong></div>
+                    `);
+                });
+                el.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        modeBtns.forEach((btn) => btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            activeMode = btn.dataset.s42Mode;
+            render();
+        }));
+
+        knnBtns.forEach((btn) => btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            activeKnn = btn.dataset.s42Knn;
+            render();
+        }));
+
+        render();
+    };
 })();

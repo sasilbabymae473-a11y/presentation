@@ -1805,6 +1805,7 @@
     initSop3AutocorrHamedRao();
     initSop3BhAdjustment();
     initSop4Tables();
+    window.initSop4GlobalMap?.();
     window.initSop1Charts?.();
     window.initSop1StlSummaryChart?.();
     window.initSop1AnomalyChart?.();

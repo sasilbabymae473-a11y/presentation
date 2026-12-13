@@ -1324,13 +1324,26 @@
                                 <span class="focus-label-open">Expand</span>
                                 <span class="focus-label-close">Back (Esc)</span>
                             </button>
-                            <h3 class="table-caption">Global Moran&rsquo;s I Summary by Variable and Spatial Weights</h3>
-                            <div class="table-scroll">
+                            <div class="chart-toolbar">
+                                <h3 class="table-caption" data-role="s42-caption">Global Moran&rsquo;s I Summary by Variable and Spatial Weights</h3>
+                                <div class="chart-controls-row">
+                                    <div class="seg-group" role="tablist" aria-label="Global Moran's I View">
+                                        <button type="button" class="seg-btn is-active" data-s42-mode="table">Summary</button>
+                                        <button type="button" class="seg-btn" data-s42-mode="map">Visual Map</button>
+                                    </div>
+                                    <div class="seg-group" data-role="s42-knn-group" role="tablist" aria-label="Global Moran's I Spatial Weights" hidden>
+                                        <button type="button" class="seg-btn is-active" data-s42-knn="KNN-2">KNN-2 (Primary)</button>
+                                        <button type="button" class="seg-btn" data-s42-knn="KNN-3">KNN-3</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-scroll" data-role="s42-table-wrap">
                                 <table class="data-table data-table--compact">
                                     <thead id="sop4T42Head"></thead>
                                     <tbody id="sop4T42Body"></tbody>
                                 </table>
                             </div>
+                            <div class="sop1-chart-stage" data-role="s42-map-stage" hidden></div>
                         </article>
 
                         <!-- 3.2 Consolidated global and local Moran's I results -->
