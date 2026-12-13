@@ -395,6 +395,10 @@
                                 </h3>
 
                                 <div class="table2-controls">
+                                    <div class="seg-group" role="tablist" aria-label="Regional Stats View">
+                                        <button type="button" class="seg-btn is-active" data-t2-view="table">Table</button>
+                                        <button type="button" class="seg-btn" data-t2-view="map">Visual Map</button>
+                                    </div>
                                     <div class="seg-group" role="tablist" aria-label="Climate Variable">
                                         <button type="button" class="seg-btn is-active" data-var="rainfall">Rainfall</button>
                                         <button type="button" class="seg-btn" data-var="tmax">TMAX</button>
@@ -411,12 +415,13 @@
                                 </div>
                             </div>
 
-                            <div class="table-scroll table2-scroll">
+                            <div class="table-scroll table2-scroll" data-role="t2-table-wrap">
                                 <table class="data-table data-table--compact" id="sop1Table2">
                                     <thead id="sop1Table2Head"></thead>
                                     <tbody id="sop1Table2Body"></tbody>
                                 </table>
                             </div>
+                            <div class="sop1-chart-stage sop1-t2-map-stage" data-role="t2-map-stage" hidden></div>
                         </article>
                     </div>
 
