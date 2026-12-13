@@ -374,7 +374,7 @@ window.initSop5 = function initSop5() {
                 stage.innerHTML = `
                     <div class="hm-single-wrap" style="height:clamp(280px,45vh,370px);">
                         <svg class="hm-svg" viewBox="0 0 ${W} ${H}">
-                            <text x="36" y="20" fill="#ffffff" font-size="13" font-weight="700" font-family="Outfit,sans-serif">Residual Distribution Bounds &amp; Tail Outliers (N = ${N.toLocaleString()})</text>
+                            <text x="36" y="20" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Outfit,sans-serif">Residual Distribution and Standard-Deviation Thresholds (N = ${N.toLocaleString()})</text>
                             <text x="36" y="37" fill="#b8d0e8" font-size="10.5" font-family="Inter,sans-serif">SD = ${sd.toFixed(5)} &bull; Skewness = ${skew.toFixed(5)} &bull; Excess Kurtosis = +${kurt.toFixed(5)}</text>
 
                             ${ticks}
@@ -411,18 +411,18 @@ window.initSop5 = function initSop5() {
                             <g class="s5g-tip" data-head="Between 2 SD and 3 SD" data-body="<strong>${band23}</strong> of ${N.toLocaleString()} observations (<strong>${(band23 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
                                 <rect x="${(barX + wIn2).toFixed(1)}" y="${barY}" width="${w23.toFixed(1)}" height="${barH}" fill="#fbbf24" fill-opacity="0.92"/>
                             </g>
-                            <g class="s5g-tip" data-head="Beyond &plusmn;3 SD" data-body="<strong>${beyond3}</strong> of ${N.toLocaleString()} observations (<strong>${(beyond3 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
+                            <g class="s5g-tip" data-head="Extreme residual observations (beyond &plusmn;3 SD)" data-body="<strong>${beyond3}</strong> of ${N.toLocaleString()} observations (<strong>${(beyond3 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
                                 <rect x="${(barX + wIn2 + w23).toFixed(1)}" y="${barY}" width="${Math.max(wOut3, 4).toFixed(1)}" height="${barH}" rx="2" fill="#fb7185"/>
                             </g>
                             <text x="${(barX + wIn2 / 2).toFixed(1)}" y="${barY + 17}" text-anchor="middle" fill="#091b2e" font-size="10.5" font-weight="700" font-family="Inter,sans-serif">${within2.toLocaleString()} (${(within2 / N * 100).toFixed(1)}%)</text>
 
                             <!-- Legend -->
                             <rect x="36" y="256" width="10" height="10" rx="2" fill="#34d399"/>
-                            <text x="51" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Within &plusmn;2 SD (${within2.toLocaleString()})</text>
-                            <rect x="184" y="256" width="10" height="10" rx="2" fill="#fbbf24"/>
-                            <text x="199" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">2–3 SD (${band23})</text>
-                            <rect x="292" y="256" width="10" height="10" rx="2" fill="#fb7185"/>
-                            <text x="307" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Beyond &plusmn;3 SD (${beyond3})</text>
+                            <text x="50" y="265" fill="#e6f0fb" font-size="9.5" font-family="Inter,sans-serif">Within &plusmn;2 SD (${within2.toLocaleString()})</text>
+                            <rect x="168" y="256" width="10" height="10" rx="2" fill="#fbbf24"/>
+                            <text x="182" y="265" fill="#e6f0fb" font-size="9.5" font-family="Inter,sans-serif">2–3 SD (${band23})</text>
+                            <rect x="256" y="256" width="10" height="10" rx="2" fill="#fb7185"/>
+                            <text x="270" y="265" fill="#e6f0fb" font-size="9.5" font-family="Inter,sans-serif">Extreme residual observations (beyond &plusmn;3 SD) (${beyond3})</text>
 
                             <rect x="36" y="282" width="496" height="36" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)"/>
                             <text x="50" y="304" fill="#9fd0ff" font-size="10.5" font-weight="600" font-family="Inter,sans-serif">Band Legend:  Green = &plusmn;1 SD  &bull;  Blue = &plusmn;2 SD  &bull;  Rose = &plusmn;3 SD  &bull;  Diamond = Median</text>
@@ -456,7 +456,7 @@ window.initSop5 = function initSop5() {
 
                             <!-- Takeaway Box -->
                             <rect x="576" y="266" width="320" height="52" rx="8" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.45)"/>
-                            <text x="590" y="287" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="Inter,sans-serif">Inference Safeguard Applied</text>
+                            <text x="590" y="287" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="Inter,sans-serif">Driscoll–Kraay Standard Errors Used</text>
                             <text x="590" y="304" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Driscoll–Kraay SE accounts for both forms of dependence.</text>
                         </svg>
                     </div>
