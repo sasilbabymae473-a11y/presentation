@@ -319,9 +319,154 @@ window.initSop5 = function initSop5() {
         const btns = Array.from(card.querySelectorAll('[data-s5g-mode]'));
         let mode = 'table';
         const render = () => {
+            hideTooltip();
             btns.forEach((b) => b.classList.toggle('is-active', b.dataset.s5gMode === mode));
             if (mode === 'r_img') {
                 stage.innerHTML = `<div class="r-proof-stage"><img class="r-proof-img" src="assets/sop5/SOP5_Figure_06_Residual_Diagnostics.png" alt="Residual Diagnostic Plots for Final Distributed-Lag Model"></div>`;
+            } else if (mode === 'chart') {
+                const resRows = d.tables[7]?.rows || [];
+                const diagRows = d.tables[6]?.rows || [];
+                const getRes = (name) => {
+                    const hit = resRows.find((r) => r[0] === name);
+                    return hit ? parseFloat(hit[1]) : 0;
+                };
+                const N = Math.round(getRes('N')) || 1264;
+                const mean = getRes('Mean');
+                const sd = getRes('SD');
+                const minV = getRes('Minimum');
+                const med = getRes('Median');
+                const maxV = getRes('Maximum');
+                const skew = getRes('Skewness');
+                const kurt = getRes('Excess kurtosis');
+                const beyond2 = Math.round(getRes('Count beyond +/-2 SD'));
+                const beyond3 = Math.round(getRes('Count beyond +/-3 SD'));
+                const within2 = N - beyond2;
+                const band23 = beyond2 - beyond3;
+
+                const W = 920, H = 336;
+                const px0 = 36, px1 = 532, pw = px1 - px0;
+                const minX = -2.0, maxX = 1.6;
+                const xAt = (v) => px0 + ((v - minX) / (maxX - minX)) * pw;
+
+                const ticks = [-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].map((xv) => {
+                    const xx = xAt(xv);
+                    const isZ = xv === 0;
+                    return `
+                        <line x1="${xx.toFixed(1)}" y1="48" x2="${xx.toFixed(1)}" y2="152" stroke="${isZ ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.1)'}" stroke-width="${isZ ? 1.3 : 1}" ${isZ ? 'stroke-dasharray="4 3"' : ''}/>
+                        <text x="${xx.toFixed(1)}" y="168" text-anchor="middle" fill="#b8d0e8" font-size="10" font-family="Inter,sans-serif">${xv.toFixed(1)}</text>
+                    `;
+                }).join('');
+
+                const xMin = xAt(minV), xMax = xAt(maxV);
+                const x3L = xAt(-3 * sd), x3R = xAt(3 * sd);
+                const x2L = xAt(-2 * sd), x2R = xAt(2 * sd);
+                const x1L = xAt(-sd), x1R = xAt(sd);
+                const xMean = xAt(mean), xMed = xAt(med);
+
+                const barX = 36, barW = 496, barY = 216, barH = 26;
+                const wIn2 = (within2 / N) * barW;
+                const w23 = (band23 / N) * barW;
+                const wOut3 = (beyond3 / N) * barW;
+
+                const bgStat = diagRows[0] ? parseFloat(diagRows[0][1]) : 939.45106;
+                const cdStat = diagRows[1] ? parseFloat(diagRows[1][1]) : -6.089646;
+
+                stage.innerHTML = `
+                    <div class="hm-single-wrap" style="height:clamp(280px,45vh,370px);">
+                        <svg class="hm-svg" viewBox="0 0 ${W} ${H}">
+                            <text x="36" y="20" fill="#ffffff" font-size="13" font-weight="700" font-family="Outfit,sans-serif">Residual Distribution Bounds &amp; Tail Outliers (N = ${N.toLocaleString()})</text>
+                            <text x="36" y="37" fill="#b8d0e8" font-size="10.5" font-family="Inter,sans-serif">SD = ${sd.toFixed(5)} &bull; Skewness = ${skew.toFixed(5)} &bull; Excess Kurtosis = +${kurt.toFixed(5)}</text>
+
+                            ${ticks}
+
+                            <!-- SD Bands -->
+                            <g class="s5g-tip" data-head="&plusmn;3 SD Band ([${(-3 * sd).toFixed(4)}, ${(3 * sd).toFixed(4)}])" data-body="Covers ${((N - beyond3) / N * 100).toFixed(2)}% (${N - beyond3}/${N}) of residuals; ${beyond3} beyond &plusmn;3 SD" style="cursor:pointer;">
+                                <rect x="${x3L.toFixed(1)}" y="68" width="${(x3R - x3L).toFixed(1)}" height="60" rx="6" fill="rgba(251,113,133,0.16)" stroke="rgba(251,113,133,0.45)" stroke-width="1"/>
+                            </g>
+                            <g class="s5g-tip" data-head="&plusmn;2 SD Band ([${(-2 * sd).toFixed(4)}, ${(2 * sd).toFixed(4)}])" data-body="Covers ${(within2 / N * 100).toFixed(2)}% (${within2}/${N}) of residuals; ${beyond2} beyond &plusmn;2 SD" style="cursor:pointer;">
+                                <rect x="${x2L.toFixed(1)}" y="75" width="${(x2R - x2L).toFixed(1)}" height="46" rx="5" fill="rgba(120,190,255,0.20)" stroke="rgba(120,190,255,0.52)" stroke-width="1"/>
+                            </g>
+                            <g class="s5g-tip" data-head="&plusmn;1 SD Band ([${(-sd).toFixed(4)}, ${sd.toFixed(4)}])" data-body="Central &plusmn;1 SD dispersion around Mean = ${mean.toFixed(5)}" style="cursor:pointer;">
+                                <rect x="${x1L.toFixed(1)}" y="83" width="${(x1R - x1L).toFixed(1)}" height="30" rx="4" fill="rgba(52,211,153,0.28)" stroke="rgba(52,211,153,0.72)" stroke-width="1.2"/>
+                            </g>
+
+                            <!-- Min-Max Range Whisker -->
+                            <g class="s5g-tip" data-head="Observed Min–Max Range" data-body="Minimum: <strong>${minV.toFixed(5)}</strong> &bull; Maximum: <strong>${maxV.toFixed(5)}</strong> &bull; Median: <strong>${med.toFixed(5)}</strong>" style="cursor:pointer;">
+                                <line x1="${xMin.toFixed(1)}" y1="98" x2="${xMax.toFixed(1)}" y2="98" stroke="#ffffff" stroke-width="2"/>
+                                <line x1="${xMin.toFixed(1)}" y1="88" x2="${xMin.toFixed(1)}" y2="108" stroke="#ffffff" stroke-width="2.2"/>
+                                <line x1="${xMax.toFixed(1)}" y1="88" x2="${xMax.toFixed(1)}" y2="108" stroke="#ffffff" stroke-width="2.2"/>
+                                <circle cx="${xMean.toFixed(1)}" cy="98" r="4.5" fill="#9fd0ff" stroke="#0d2238" stroke-width="1.2"/>
+                                <polygon points="${xMed.toFixed(1)},91 ${(xMed + 6).toFixed(1)},98 ${xMed.toFixed(1)},105 ${(xMed - 6).toFixed(1)},98" fill="#fbbf24" stroke="#0d2238" stroke-width="1"/>
+                            </g>
+
+                            <text x="${xMin.toFixed(1)}" y="59" text-anchor="middle" fill="#e6f0fb" font-size="9.5" font-weight="600" font-family="Inter,sans-serif">Min ${minV.toFixed(3)}</text>
+                            <text x="${xMax.toFixed(1)}" y="59" text-anchor="middle" fill="#e6f0fb" font-size="9.5" font-weight="600" font-family="Inter,sans-serif">Max ${maxV.toFixed(3)}</text>
+                            <text x="${xMed.toFixed(1)}" y="142" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="600" font-family="Inter,sans-serif">Median ${med.toFixed(4)}</text>
+
+                            <!-- Stacked Outlier Share Bar -->
+                            <text x="36" y="204" fill="#ffffff" font-size="11.5" font-weight="700" font-family="Outfit,sans-serif">Observation Share by SD Threshold</text>
+                            <g class="s5g-tip" data-head="Within &plusmn;2 SD" data-body="<strong>${within2.toLocaleString()}</strong> of ${N.toLocaleString()} observations (<strong>${(within2 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
+                                <rect x="${barX}" y="${barY}" width="${wIn2.toFixed(1)}" height="${barH}" rx="4" fill="#34d399" fill-opacity="0.88"/>
+                            </g>
+                            <g class="s5g-tip" data-head="Between 2 SD and 3 SD" data-body="<strong>${band23}</strong> of ${N.toLocaleString()} observations (<strong>${(band23 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
+                                <rect x="${(barX + wIn2).toFixed(1)}" y="${barY}" width="${w23.toFixed(1)}" height="${barH}" fill="#fbbf24" fill-opacity="0.92"/>
+                            </g>
+                            <g class="s5g-tip" data-head="Beyond &plusmn;3 SD" data-body="<strong>${beyond3}</strong> of ${N.toLocaleString()} observations (<strong>${(beyond3 / N * 100).toFixed(2)}%</strong>)" style="cursor:pointer;">
+                                <rect x="${(barX + wIn2 + w23).toFixed(1)}" y="${barY}" width="${Math.max(wOut3, 4).toFixed(1)}" height="${barH}" rx="2" fill="#fb7185"/>
+                            </g>
+                            <text x="${(barX + wIn2 / 2).toFixed(1)}" y="${barY + 17}" text-anchor="middle" fill="#091b2e" font-size="10.5" font-weight="700" font-family="Inter,sans-serif">${within2.toLocaleString()} (${(within2 / N * 100).toFixed(1)}%)</text>
+
+                            <!-- Legend -->
+                            <rect x="36" y="256" width="10" height="10" rx="2" fill="#34d399"/>
+                            <text x="51" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Within &plusmn;2 SD (${within2.toLocaleString()})</text>
+                            <rect x="184" y="256" width="10" height="10" rx="2" fill="#fbbf24"/>
+                            <text x="199" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">2–3 SD (${band23})</text>
+                            <rect x="292" y="256" width="10" height="10" rx="2" fill="#fb7185"/>
+                            <text x="307" y="265" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Beyond &plusmn;3 SD (${beyond3})</text>
+
+                            <rect x="36" y="282" width="496" height="36" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)"/>
+                            <text x="50" y="304" fill="#9fd0ff" font-size="10.5" font-weight="600" font-family="Inter,sans-serif">Band Legend:  Green = &plusmn;1 SD  &bull;  Blue = &plusmn;2 SD  &bull;  Rose = &plusmn;3 SD  &bull;  Diamond = Median</text>
+
+                            <!-- Right Panel: Dependence Diagnostics -->
+                            <line x1="556" y1="16" x2="556" y2="320" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+                            <text x="576" y="20" fill="#ffffff" font-size="13" font-weight="700" font-family="Outfit,sans-serif">Residual-Dependence Tests</text>
+                            <text x="576" y="37" fill="#b8d0e8" font-size="10.5" font-family="Inter,sans-serif">Recomputed on Final Distributed-Lag Model</text>
+
+                            <!-- Breusch-Godfrey Card -->
+                            <g class="s5g-tip" data-head="Panel Serial Correlation (Breusch–Godfrey, Order 4)" data-body="Statistic = <strong>${bgStat.toFixed(6)}</strong> &bull; p-value = <strong>0 (&lt; 0.001)</strong> &bull; Strong serial correlation detected" style="cursor:pointer;">
+                                <rect x="576" y="54" width="320" height="92" rx="10" fill="rgba(20,46,74,0.58)" stroke="rgba(251,113,133,0.45)" stroke-width="1.2"/>
+                                <text x="592" y="76" fill="#e6f0fb" font-size="11" font-weight="700" font-family="Inter,sans-serif">Breusch–Godfrey (Order 4)</text>
+                                <text x="592" y="92" fill="#b8d0e8" font-size="9.8" font-family="Inter,sans-serif">Panel serial correlation test</text>
+                                <text x="592" y="122" fill="#fb7185" font-size="22" font-weight="700" font-family="Outfit,sans-serif">${bgStat.toFixed(2)}</text>
+                                <rect x="780" y="103" width="100" height="22" rx="11" fill="rgba(251,113,133,0.2)" stroke="rgba(251,113,133,0.55)"/>
+                                <text x="830" y="118" text-anchor="middle" fill="#fecdd3" font-size="10" font-weight="700" font-family="Inter,sans-serif">p &lt; 0.001</text>
+                                <rect x="592" y="132" width="288" height="5" rx="2.5" fill="rgba(255,255,255,0.12)"/>
+                                <rect x="592" y="132" width="288" height="5" rx="2.5" fill="#fb7185"/>
+                            </g>
+
+                            <!-- Pesaran CD Card -->
+                            <g class="s5g-tip" data-head="Cross-Sectional Dependence (Pesaran CD)" data-body="Statistic = <strong>${cdStat.toFixed(6)}</strong> &bull; p-value = <strong>0 (&lt; 0.001)</strong> &bull; Cross-sectional dependence detected" style="cursor:pointer;">
+                                <rect x="576" y="160" width="320" height="92" rx="10" fill="rgba(20,46,74,0.58)" stroke="rgba(120,190,255,0.45)" stroke-width="1.2"/>
+                                <text x="592" y="182" fill="#e6f0fb" font-size="11" font-weight="700" font-family="Inter,sans-serif">Pesaran CD Test</text>
+                                <text x="592" y="198" fill="#b8d0e8" font-size="9.8" font-family="Inter,sans-serif">Cross-sectional dependence across regions</text>
+                                <text x="592" y="228" fill="#78beff" font-size="22" font-weight="700" font-family="Outfit,sans-serif">${cdStat.toFixed(3)}</text>
+                                <rect x="780" y="209" width="100" height="22" rx="11" fill="rgba(120,190,255,0.2)" stroke="rgba(120,190,255,0.55)"/>
+                                <text x="830" y="224" text-anchor="middle" fill="#dbeafe" font-size="10" font-weight="700" font-family="Inter,sans-serif">p &lt; 0.001</text>
+                                <rect x="592" y="238" width="288" height="5" rx="2.5" fill="rgba(255,255,255,0.12)"/>
+                                <rect x="592" y="238" width="180" height="5" rx="2.5" fill="#78beff"/>
+                            </g>
+
+                            <!-- Takeaway Box -->
+                            <rect x="576" y="266" width="320" height="52" rx="8" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.45)"/>
+                            <text x="590" y="287" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="Inter,sans-serif">Inference Safeguard Applied</text>
+                            <text x="590" y="304" fill="#e6f0fb" font-size="10" font-family="Inter,sans-serif">Driscoll–Kraay SE accounts for both forms of dependence.</text>
+                        </svg>
+                    </div>
+                `;
+                stage.querySelectorAll('.s5g-tip').forEach((el) => {
+                    el.addEventListener('mousemove', (e) => showTooltip(e.clientX, e.clientY, `<div class="tt-head">${el.dataset.head}</div><div class="tt-row">${el.dataset.body}</div>`));
+                    el.addEventListener('mouseleave', hideTooltip);
+                });
             } else {
                 stage.innerHTML = `
                     <div class="table-scroll" style="margin-bottom:14px;">${renderHtmlTable(d.tables[6], 1, [1])}</div>
