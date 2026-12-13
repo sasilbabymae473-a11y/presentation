@@ -1717,6 +1717,11 @@ body.is-presenting .expandable-card.is-card-focused {
     padding: 10px;
 }
 
+.sop2-table-card:not(.is-card-focused) .sop1-t2-map-stage {
+    flex: none;
+    height: clamp(360px, 56vh, 520px);
+}
+
 .t2-map-split {
     flex: 1 1 0%;
     min-height: 0;

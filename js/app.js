@@ -426,6 +426,55 @@
 
     cardFocusBackdrop?.addEventListener('click', closeFocusedCard);
 
+    // Shared helpers for SOP 1 & SOP 2 Philippine Region Visual Maps
+    const PH_SHORT_REG = {
+        'BARMM': 'BARMM', 'CAR': 'CAR', 'Region I': 'I', 'Region II': 'II',
+        'Region III': 'III', 'CALABARZON': 'IV-A', 'MIMAROPA': 'IV-B',
+        'Region V': 'V', 'Region VI': 'VI', 'Region VII': 'VII',
+        'Region VIII': 'VIII', 'Region IX': 'IX', 'Region X': 'X',
+        'Region XI': 'XI', 'Region XII': 'XII', 'Region XIII': 'XIII'
+    };
+
+    function showSharedTooltip(clientX, clientY, html) {
+        const tooltip = document.getElementById('sop1ChartTooltip');
+        if (!tooltip) return;
+        tooltip.innerHTML = html;
+        tooltip.hidden = false;
+        const pad = 14;
+        const rect = tooltip.getBoundingClientRect();
+        let left = clientX + pad;
+        let top = clientY - rect.height - 10;
+        if (left + rect.width > window.innerWidth - 12) left = clientX - rect.width - pad;
+        if (top < 12) top = clientY + 18;
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+    }
+
+    function hideSharedTooltip() {
+        const tooltip = document.getElementById('sop1ChartTooltip');
+        if (tooltip) tooltip.hidden = true;
+    }
+
+    function getPathBBox(dStr) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        const re = /([+-]?\d+(?:\.\d+)?),([+-]?\d+(?:\.\d+)?)/g;
+        let m;
+        while ((m = re.exec(dStr)) !== null) {
+            const x = parseFloat(m[1]);
+            const y = parseFloat(m[2]);
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+        if (!Number.isFinite(minX)) return { x: 0, y: 0, w: 440, h: 620 };
+        const bw = Math.max(maxX - minX, 12);
+        const bh = Math.max(maxY - minY, 12);
+        const padX = Math.max(bw * 0.16, 8);
+        const padY = Math.max(bh * 0.16, 8);
+        return { x: minX - padX, y: minY - padY, w: bw + padX * 2, h: bh + padY * 2 };
+    }
+
     // Initialize SOP 1 Tables (Table 1 + Interactive 16-Region Table 2)
     function initSop1() {
         const data = window.SOP1_DATA;
@@ -441,26 +490,11 @@
         const t2ViewButtons = Array.from(document.querySelectorAll('[data-t2-view]'));
         const varButtons = Array.from(document.querySelectorAll('[data-var]'));
         const qButtons = Array.from(document.querySelectorAll('[data-quarter]'));
-        const tooltip = document.getElementById('sop1ChartTooltip');
 
         if (!t1Body || !t2Head || !t2Body) return;
 
-        function showT2Tooltip(clientX, clientY, html) {
-            if (!tooltip) return;
-            tooltip.innerHTML = html;
-            tooltip.hidden = false;
-            const pad = 14;
-            const rect = tooltip.getBoundingClientRect();
-            let left = clientX + pad;
-            let top = clientY - rect.height - 10;
-            if (left + rect.width > window.innerWidth - 12) left = clientX - rect.width - pad;
-            if (top < 12) top = clientY + 18;
-            tooltip.style.left = `${left}px`;
-            tooltip.style.top = `${top}px`;
-        }
-        function hideT2Tooltip() {
-            if (tooltip) tooltip.hidden = true;
-        }
+        const showT2Tooltip = showSharedTooltip;
+        const hideT2Tooltip = hideSharedTooltip;
 
         const PH_TO_SOP1 = {
             'BARMM': 'BARMM',
@@ -481,13 +515,7 @@
             'Region XIII': 'REGION XIII'
         };
 
-        const SHORT_REG = {
-            'BARMM': 'BARMM', 'CAR': 'CAR', 'Region I': 'I', 'Region II': 'II',
-            'Region III': 'III', 'CALABARZON': 'IV-A', 'MIMAROPA': 'IV-B',
-            'Region V': 'V', 'Region VI': 'VI', 'Region VII': 'VII',
-            'Region VIII': 'VIII', 'Region IX': 'IX', 'Region X': 'X',
-            'Region XI': 'XI', 'Region XII': 'XII', 'Region XIII': 'XIII'
-        };
+        const SHORT_REG = PH_SHORT_REG;
 
         // Render Table 1 (exact 4-quarter means)
         const maxRain = Math.max(...data.table1.map((r) => parseFloat(r.rainfall)));
@@ -517,26 +545,6 @@
             const num = parseFloat(valStr);
             if (!Number.isFinite(num)) return valStr;
             return varKey === 'rainfall' ? Math.round(num).toString() : num.toFixed(1);
-        }
-
-        function getPathBBox(dStr) {
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            const re = /([+-]?\d+(?:\.\d+)?),([+-]?\d+(?:\.\d+)?)/g;
-            let m;
-            while ((m = re.exec(dStr)) !== null) {
-                const x = parseFloat(m[1]);
-                const y = parseFloat(m[2]);
-                if (x < minX) minX = x;
-                if (y < minY) minY = y;
-                if (x > maxX) maxX = x;
-                if (y > maxY) maxY = y;
-            }
-            if (!Number.isFinite(minX)) return { x: 0, y: 0, w: 440, h: 620 };
-            const bw = Math.max(maxX - minX, 12);
-            const bh = Math.max(maxY - minY, 12);
-            const padX = Math.max(bw * 0.16, 8);
-            const padY = Math.max(bh * 0.16, 8);
-            return { x: minX - padX, y: minY - padY, w: bw + padX * 2, h: bh + padY * 2 };
         }
 
         function buildT2MapSvg(varKey, quarterKey, compact) {
@@ -1189,19 +1197,356 @@
         const tbody = document.getElementById('sop2Table7Body');
         const captionEl = document.getElementById('sop2Table7Caption');
         const snapEl = document.getElementById('sop2Snapshot');
+        const s2TableWrap = document.querySelector('[data-role="s2-table-wrap"]');
+        const s2MapStage = document.querySelector('[data-role="s2-map-stage"]');
+        const viewButtons = Array.from(document.querySelectorAll('[data-s2-view]'));
         const qButtons = Array.from(document.querySelectorAll('[data-s2-quarter]'));
         if (!data || !thead || !tbody) return;
 
         const fmt2 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const fmt3 = (n) => Number(n).toFixed(3);
+        const fmtMapVal = (n) => {
+            const num = Number(n);
+            if (!Number.isFinite(num)) return '';
+            if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
+            return `${Math.round(num / 1000)}k`;
+        };
 
+        const PH_TO_SOP2 = {
+            'BARMM': 'BARMM',
+            'CAR': 'CAR',
+            'Region I': 'Region I',
+            'Region II': 'Region II',
+            'Region III': 'Region III',
+            'CALABARZON': 'Region IV-A (CALABARZON)',
+            'MIMAROPA': 'Region IV-B (MIMAROPA)',
+            'Region V': 'Region V',
+            'Region VI': 'Region VI',
+            'Region VII': 'Region VII',
+            'Region VIII': 'Region VIII',
+            'Region IX': 'Region IX',
+            'Region X': 'Region X',
+            'Region XI': 'Region XI',
+            'Region XII': 'Region XII',
+            'Region XIII': 'Region XIII'
+        };
+        const SOP2_TO_PH = Object.fromEntries(Object.entries(PH_TO_SOP2).map(([g, s]) => [s, g]));
+
+        let activeS2View = 'table';
         let activeQ = 'Q1';
+        let selectedGeoRegion = 'ALL';
+
+        function buildS2MapSvg(quarterKey, compact) {
+            const geo = window.PH_REGION_MAP;
+            if (!geo) return '';
+
+            const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+            const entries = isSingleRegion
+                ? [[selectedGeoRegion, geo.regions[selectedGeoRegion]]]
+                : Object.entries(geo.regions);
+
+            const vb = isSingleRegion
+                ? getPathBBox(geo.regions[selectedGeoRegion].d)
+                : { x: 0, y: 0, w: geo.width, h: geo.height };
+            const scale = Math.max(vb.w / geo.width, vb.h / geo.height);
+
+            const paths = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP2[geoName] || geoName;
+                const fill = isSingleRegion ? '#25507d' : '#1b3a5c';
+                const stroke = isSingleRegion ? '#ffffff' : '#8ec5fc';
+                const sw = (isSingleRegion ? 1.8 : 0.9) * scale;
+                return `
+                    <path class="s2-map-region s4m-region" data-geo="${geoName}" data-sop="${sopName}" data-q="${quarterKey}"
+                        d="${g.d}" fill="${fill}" fill-opacity="0.92" stroke="${stroke}" stroke-width="${sw.toFixed(3)}"
+                        stroke-linejoin="round" style="cursor:pointer;"/>
+                `;
+            }).join('');
+
+            const labels = entries.map(([geoName, g]) => {
+                const sopName = PH_TO_SOP2[geoName] || geoName;
+                let valLabel = '';
+                if (quarterKey === 'SUMMARY') {
+                    const tot = ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => {
+                        const hit = data.table7.find((r) => r.region === sopName && r.quarter === q);
+                        return s + (hit ? hit.mean : 0);
+                    }, 0);
+                    valLabel = fmtMapVal(tot);
+                } else {
+                    const hit = data.table7.find((r) => r.region === sopName && r.quarter === quarterKey);
+                    valLabel = hit ? fmtMapVal(hit.mean) : '';
+                }
+                const shortName = isSingleRegion ? sopName.replace('Region IV-A ', '').replace('Region IV-B ', '') : (PH_SHORT_REG[geoName] || geoName);
+                const fsName = (isSingleRegion ? (compact ? 11.5 : 13.5) : (compact ? 8.2 : 9.2)) * scale;
+                const fsVal = (isSingleRegion ? (compact ? 11 : 13) : (compact ? 7.6 : 8.5)) * scale;
+                const dy = (isSingleRegion ? 7 : 5) * scale;
+                const lStroke = (isSingleRegion ? 3.2 : 2.4) * scale;
+                return `
+                    <text x="${g.cx}" y="${g.cy - dy}" text-anchor="middle" dominant-baseline="central" fill="#9fd0ff"
+                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsName.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${shortName}</text>
+                    <text x="${g.cx}" y="${g.cy + dy}" text-anchor="middle" dominant-baseline="central" fill="#ffffff"
+                        stroke="#09192b" stroke-width="${lStroke.toFixed(2)}" paint-order="stroke" font-size="${fsVal.toFixed(2)}" font-weight="700"
+                        font-family="Inter,sans-serif" pointer-events="none">${valLabel}</text>
+                `;
+            }).join('');
+
+            const titleQ = quarterKey === 'SUMMARY' ? 'Annual Total Mean (MT)' : `${quarterKey} Mean (MT)`;
+            const titleArea = isSingleRegion ? (PH_TO_SOP2[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+
+            return `
+                <div class="t2-map-panel-head">
+                    <div>
+                        <div class="t2-map-panel-title">Rice Production &bull; ${titleQ}</div>
+                        <div class="t2-map-panel-sub">${titleArea}</div>
+                    </div>
+                    ${isSingleRegion && !compact ? '<button type="button" class="t2-map-back-btn" data-role="s2-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                </div>
+                <div class="t2-map-svg-wrap">
+                    <svg class="hm-svg" viewBox="${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Philippine Rice Production map for ${titleArea} ${titleQ}">
+                        ${paths}
+                        ${labels}
+                    </svg>
+                </div>
+            `;
+        }
+
+        function renderS2Map() {
+            if (!s2MapStage) return;
+            const geo = window.PH_REGION_MAP;
+            if (!geo) {
+                s2MapStage.innerHTML = '<p style="padding:12px;color:#cbd5e1;">Map geometry not loaded.</p>';
+                return;
+            }
+
+            const orderedGeoKeys = data.regionOrder.map((sName) => SOP2_TO_PH[sName]).filter(Boolean);
+            const regionOptions = `
+                <option value="ALL" ${selectedGeoRegion === 'ALL' ? 'selected' : ''}>All 16 Regions</option>
+                ${orderedGeoKeys.map((gName) => `<option value="${gName}" ${gName === selectedGeoRegion ? 'selected' : ''}>${PH_TO_SOP2[gName] || gName}</option>`).join('')}
+            `;
+
+            if (activeQ === 'ALL') {
+                const isSingleRegion = selectedGeoRegion !== 'ALL' && Boolean(geo.regions[selectedGeoRegion]);
+                const areaTitle = isSingleRegion ? (PH_TO_SOP2[selectedGeoRegion] || selectedGeoRegion) : 'All 16 Regions';
+                s2MapStage.innerHTML = `
+                    <div class="t2-inspector-top" style="margin-bottom:6px;">
+                        <span class="t2-inspector-sub">${areaTitle} &bull; Rice Production (Q1–Q4, MT)</span>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            ${isSingleRegion ? '<button type="button" class="t2-map-back-btn" data-role="s2-map-all-btn">&larr; All 16 Regions</button>' : ''}
+                            <select class="region-select" data-role="s2-region-select" aria-label="Select Region on Rice Production Map">
+                                ${regionOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="t2-map-4grid">
+                        ${['Q1', 'Q2', 'Q3', 'Q4'].map((q) => `<div class="t2-map-panel">${buildS2MapSvg(q, true)}</div>`).join('')}
+                    </div>
+                `;
+            } else {
+                let inspectorBodyHtml = '';
+                if (selectedGeoRegion === 'ALL') {
+                    const listRowsHtml = data.regionOrder.map((sName) => {
+                        const gKey = SOP2_TO_PH[sName] || sName;
+                        if (activeQ === 'SUMMARY') {
+                            const qMeans = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                                const hit = data.table7.find((r) => r.region === sName && r.quarter === q);
+                                return hit ? hit.mean : 0;
+                            });
+                            const tot = qMeans.reduce((s, v) => s + v, 0);
+                            return `
+                                <tr class="s2-reg-pick-row" data-geo="${gKey}" style="cursor:pointer;">
+                                    <td class="cell-region">${sName}</td>
+                                    ${qMeans.map((m) => `<td class="num">${fmt2(m)}</td>`).join('')}
+                                    <td class="num cell-peak">${fmt2(tot)}</td>
+                                </tr>
+                            `;
+                        }
+                        const rec = data.table7.find((r) => r.region === sName && r.quarter === activeQ);
+                        if (!rec) return '';
+                        return `
+                            <tr class="s2-reg-pick-row" data-geo="${gKey}" style="cursor:pointer;">
+                                <td class="cell-region">${sName}</td>
+                                <td class="num cell-peak">${fmt2(rec.mean)}</td>
+                                <td class="num">${fmt2(rec.median)}</td>
+                                <td class="num">${fmt2(rec.sd)}</td>
+                                <td class="num">${fmt3(rec.cv)}</td>
+                                <td class="num">${fmt2(rec.min)}</td>
+                                <td class="num">${fmt2(rec.max)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    const listHeadHtml = activeQ === 'SUMMARY'
+                        ? '<tr><th>Region</th><th class="num">Q1</th><th class="num">Q2</th><th class="num">Q3</th><th class="num">Q4</th><th class="num">Annual Total</th></tr>'
+                        : '<tr><th>Region</th><th class="num">Mean</th><th class="num">Median</th><th class="num">SD</th><th class="num">CV (%)</th><th class="num">Min</th><th class="num">Max</th></tr>';
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">All 16 Regions &mdash; Rice Production (${activeQ === 'SUMMARY' ? 'Q1–Q4 Means' : activeQ})</div>
+                        <div class="table-scroll" style="flex:1;min-height:0;">
+                            <table class="data-table data-table--compact">
+                                <thead>${listHeadHtml}</thead>
+                                <tbody>${listRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    const sopName = PH_TO_SOP2[selectedGeoRegion] || selectedGeoRegion;
+                    const qRowsHtml = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const rec = data.table7.find((r) => r.region === sopName && r.quarter === q);
+                        if (!rec) return '';
+                        const isCurQ = q === activeQ;
+                        return `
+                            <tr class="${isCurQ ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${q}</td>
+                                <td class="num ${isCurQ ? 'cell-peak' : ''}">${fmt2(rec.mean)}</td>
+                                <td class="num">${fmt2(rec.median)}</td>
+                                <td class="num">${fmt2(rec.sd)}</td>
+                                <td class="num">${fmt3(rec.cv)}</td>
+                                <td class="num">${fmt2(rec.min)}</td>
+                                <td class="num">${fmt2(rec.max)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    const summaryRowsHtml = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                        const rnk = data.table8?.find((r) => r.region === sopName && r.quarter === q);
+                        const vRnk = data.table9?.find((r) => r.region === sopName && r.quarter === q);
+                        const share = data.table10?.find((r) => r.region === sopName && r.quarter === q);
+                        const isCurQ = q === activeQ;
+                        return `
+                            <tr class="${isCurQ ? 'is-peak-row' : ''}">
+                                <td class="cell-region">${q}</td>
+                                <td class="num">${rnk ? `#${rnk.rank}` : '—'}</td>
+                                <td class="num">${vRnk ? `#${vRnk.rank}` : '—'}</td>
+                                <td class="num ${isCurQ ? 'cell-peak' : ''}">${share ? `${share.mean.toFixed(2)}%` : '—'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    inspectorBodyHtml = `
+                        <div class="t2-inspector-sub">${sopName} &mdash; Rice Production (Q1–Q4, MT)</div>
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Q</th>
+                                        <th class="num">Mean</th>
+                                        <th class="num">Median</th>
+                                        <th class="num">SD</th>
+                                        <th class="num">CV (%)</th>
+                                        <th class="num">Min</th>
+                                        <th class="num">Max</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${qRowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="t2-inspector-sub">${sopName} &mdash; Rank &amp; National Share (Q1–Q4)</div>
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th>Q</th>
+                                        <th class="num">Prod. Rank</th>
+                                        <th class="num">Variability Rank</th>
+                                        <th class="num">Share (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${summaryRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                s2MapStage.innerHTML = `
+                    <div class="t2-map-split">
+                        <div class="t2-map-panel">${buildS2MapSvg(activeQ, false)}</div>
+                        <div class="t2-map-inspector">
+                            <div class="t2-inspector-top">
+                                <span class="t2-inspector-sub">Click map region or choose:</span>
+                                <select class="region-select" data-role="s2-region-select" aria-label="Select Region on Rice Production Map">
+                                    ${regionOptions}
+                                </select>
+                            </div>
+                            ${inspectorBodyHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            const regSel = s2MapStage.querySelector('[data-role="s2-region-select"]');
+            regSel?.addEventListener('change', (e) => {
+                e.stopPropagation();
+                selectedGeoRegion = regSel.value;
+                renderS2Map();
+            });
+
+            s2MapStage.querySelectorAll('[data-role="s2-map-all-btn"]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = 'ALL';
+                    renderS2Map();
+                });
+            });
+
+            s2MapStage.querySelectorAll('.s2-reg-pick-row').forEach((rowEl) => {
+                rowEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = rowEl.dataset.geo;
+                    renderS2Map();
+                });
+            });
+
+            s2MapStage.querySelectorAll('.s2-map-region').forEach((el) => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedGeoRegion = el.dataset.geo;
+                    renderS2Map();
+                });
+                el.addEventListener('mousemove', (e) => {
+                    const qKey = el.dataset.q;
+                    const sName = el.dataset.sop;
+                    if (qKey === 'SUMMARY') {
+                        const qMeans = ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => {
+                            const hit = data.table7.find((r) => r.region === sName && r.quarter === q);
+                            return hit ? `${q}: <strong>${fmt2(hit.mean)}</strong>` : '';
+                        }).join(' &bull; ');
+                        const tot = ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => {
+                            const hit = data.table7.find((r) => r.region === sName && r.quarter === q);
+                            return s + (hit ? hit.mean : 0);
+                        }, 0);
+                        showSharedTooltip(e.clientX, e.clientY, `
+                            <div class="tt-head">${sName} &bull; Rice Production</div>
+                            <div class="tt-row">Annual Total Mean: <strong>${fmt2(tot)} MT</strong></div>
+                            <div class="tt-row">${qMeans}</div>
+                        `);
+                    } else {
+                        const rec = data.table7.find((r) => r.region === sName && r.quarter === qKey);
+                        if (!rec) return;
+                        showSharedTooltip(e.clientX, e.clientY, `
+                            <div class="tt-head">${sName} &bull; Rice Production (${qKey})</div>
+                            <div class="tt-row">Mean: <strong>${fmt2(rec.mean)} MT</strong> &bull; Median: <strong>${fmt2(rec.median)} MT</strong></div>
+                            <div class="tt-row">SD: <strong>${fmt2(rec.sd)}</strong> &bull; CV: <strong>${fmt3(rec.cv)}%</strong></div>
+                            <div class="tt-row">Min: <strong>${fmt2(rec.min)}</strong> &bull; Max: <strong>${fmt2(rec.max)}</strong> (N = ${rec.n})</div>
+                        `);
+                    }
+                });
+                el.addEventListener('mouseleave', hideSharedTooltip);
+            });
+        }
 
         function render() {
+            hideSharedTooltip();
+            viewButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.s2View === activeS2View));
             qButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.s2Quarter === activeQ));
 
+            const isMap = activeS2View === 'map';
+            if (s2TableWrap) s2TableWrap.hidden = isMap;
+            if (s2MapStage) s2MapStage.hidden = !isMap;
+
             if (activeQ === 'SUMMARY') {
-                captionEl.textContent = 'Quarterly Regional Rice Production Mean Summary, 2005–2024 (16 Regions)';
+                captionEl.textContent = isMap
+                    ? 'Quarterly Regional Rice Production Philippine Map, 2005–2024 — Q1–Q4 Means'
+                    : 'Quarterly Regional Rice Production Mean Summary, 2005–2024 (16 Regions)';
                 thead.innerHTML = `
                     <tr>
                         <th>Region</th>
@@ -1244,6 +1589,7 @@
                         <span class="mini-stat-pill">Lowest Annual Producer: <strong>${bot.region} (${fmt2(bot.total)})</strong></span>
                     `;
                 }
+                if (isMap) renderS2Map();
                 return;
             }
 
@@ -1251,9 +1597,13 @@
                 ? data.table7
                 : data.table7.filter((r) => r.quarter === activeQ);
 
-            captionEl.textContent = activeQ === 'ALL'
-                ? 'Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — All Q1–Q4 (64 Rows)'
-                : `Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — ${activeQ} (16 Regions)`;
+            captionEl.textContent = isMap
+                ? (activeQ === 'ALL'
+                    ? 'Quarterly Regional Rice Production Philippine Maps, 2005–2024 — Q1 to Q4'
+                    : `Quarterly Regional Rice Production Philippine Map, 2005–2024 — ${activeQ} (16 Regions)`)
+                : (activeQ === 'ALL'
+                    ? 'Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — All Q1–Q4 (64 Rows)'
+                    : `Quarterly Regional Rice Production Descriptive Statistics, 2005–2024 — ${activeQ} (16 Regions)`);
 
             thead.innerHTML = `
                 <tr>
@@ -1301,7 +1651,16 @@
                     <span class="mini-stat-pill">Highest CV: <strong>${hiCv.region} (${fmt3(hiCv.cv)}%)</strong></span>
                 `;
             }
+            if (isMap) renderS2Map();
         }
+
+        viewButtons.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeS2View = btn.dataset.s2View;
+                render();
+            });
+        });
 
         qButtons.forEach((btn) => {
             btn.addEventListener('click', (e) => {

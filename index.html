@@ -764,6 +764,10 @@
                                 </h3>
 
                                 <div class="chart-controls-row">
+                                    <div class="seg-group" role="tablist" aria-label="SOP 2 View Mode">
+                                        <button type="button" class="seg-btn is-active" data-s2-view="table">Table</button>
+                                        <button type="button" class="seg-btn" data-s2-view="map">Visual Map</button>
+                                    </div>
                                     <div class="seg-group" role="tablist" aria-label="SOP 2 Quarter Selection">
                                         <button type="button" class="seg-btn is-active" data-s2-quarter="Q1">Q1</button>
                                         <button type="button" class="seg-btn" data-s2-quarter="Q2">Q2</button>
@@ -777,12 +781,13 @@
                                 </div>
                             </div>
 
-                            <div class="table-scroll sop2-table-scroll">
+                            <div class="table-scroll sop2-table-scroll" data-role="s2-table-wrap">
                                 <table class="data-table data-table--compact" id="sop2Table7">
                                     <thead id="sop2Table7Head"></thead>
                                     <tbody id="sop2Table7Body"></tbody>
                                 </table>
                             </div>
+                            <div class="sop1-chart-stage sop1-t2-map-stage" data-role="s2-map-stage" hidden></div>
                         </article>
 
                         <!-- Below: Quarterly Regional Rice Production Ranking -->
