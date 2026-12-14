@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/styles.css?v=20261215-2">
+    <link rel="stylesheet" href="css/styles.css?v=20261215-3">
 </head>
 <body>
     <!-- Top Progress Indicator -->
@@ -397,6 +397,7 @@
                                 <div class="table2-controls">
                                     <div class="seg-group" role="tablist" aria-label="Regional Stats View">
                                         <button type="button" class="seg-btn is-active" data-t2-view="table">Table</button>
+                                        <button type="button" class="seg-btn" data-t2-view="graph">Interactive Graph</button>
                                         <button type="button" class="seg-btn" data-t2-view="map">Visual Map</button>
                                     </div>
                                     <div class="seg-group" role="tablist" aria-label="Climate Variable">
@@ -421,6 +422,7 @@
                                     <tbody id="sop1Table2Body"></tbody>
                                 </table>
                             </div>
+                            <div class="sop1-chart-stage sop1-t2-graph-stage" data-role="t2-graph-stage" hidden></div>
                             <div class="sop1-chart-stage sop1-t2-map-stage" data-role="t2-map-stage" hidden></div>
                         </article>
                     </div>
@@ -2145,6 +2147,6 @@
     <script src="js/sop4-charts.js"></script>
     <script src="js/sop5-data.js"></script>
     <script src="js/sop5-charts.js?v=20261215-2"></script>
-    <script src="js/app.js?v=20261215"></script>
+    <script src="js/app.js?v=20261215-3"></script>
 </body>
 </html>

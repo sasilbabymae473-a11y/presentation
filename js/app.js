@@ -507,6 +507,7 @@
         let left = clientX + pad;
         let top = clientY - rect.height - 10;
         if (left + rect.width > window.innerWidth - 12) left = clientX - rect.width - pad;
+        if (left < 12) left = 12;
         if (top < 12) top = clientY + 18;
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${top}px`;
@@ -548,6 +549,7 @@
         const t2Caption = document.getElementById('sop1Table2Caption');
         const snapshotRows = document.getElementById('sop1SnapshotRows');
         const t2TableWrap = document.querySelector('[data-role="t2-table-wrap"]');
+        const t2GraphStage = document.querySelector('[data-role="t2-graph-stage"]');
         const t2MapStage = document.querySelector('[data-role="t2-map-stage"]');
         const t2ViewButtons = Array.from(document.querySelectorAll('[data-t2-view]'));
         const varButtons = Array.from(document.querySelectorAll('[data-var]'));
@@ -602,6 +604,260 @@
         let activeVar = 'rainfall';
         let activeQuarter = 'Q1';
         let selectedGeoRegion = 'ALL';
+        let activeT2Sort = 'mean'; // 'mean' | 'region'
+
+        function niceGraphAxis(loVal, hiVal, forceZero, targetTicks = 5) {
+            const lo = forceZero ? 0 : loVal;
+            const span = Math.max(hiVal - lo, 0.5);
+            const rawStep = span / targetTicks;
+            const pow = Math.pow(10, Math.floor(Math.log10(rawStep)));
+            const frac = rawStep / pow;
+            let step = 10 * pow;
+            if (frac <= 1.15) step = 1 * pow;
+            else if (frac <= 2.2) step = 2 * pow;
+            else if (frac <= 3.2) step = 2.5 * pow;
+            else if (frac <= 5.5) step = 5 * pow;
+            const minX = forceZero ? 0 : Math.floor((lo - span * 0.04) / step) * step;
+            const maxX = Math.ceil((hiVal + span * 0.04) / step) * step;
+            return { minX, maxX, step };
+        }
+
+        function renderT2Graph() {
+            if (!t2GraphStage) return;
+            const varObj = data.variables[activeVar];
+            if (!varObj) return;
+
+            const isRain = activeVar === 'rainfall';
+            const accent = isRain ? '#78beff' : activeVar === 'tmax' ? '#ffb074' : '#6ee7b7';
+            const fmtTick = (v) => isRain ? (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `${Math.round(v)}`) : v.toFixed(1);
+            const fmtVal = (v) => isRain ? v.toFixed(1) : v.toFixed(2);
+            const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+
+            const buildSingleQuarterSvg = (qKey, sharedAxis, compact) => {
+                const qIdx = quarters.indexOf(qKey);
+                const natMean = parseFloat(data.table1[qIdx]?.[activeVar]);
+                const items = varObj.regions.map((reg) => {
+                    const [mn, mx, mean, med, sd] = reg[qKey].map(parseFloat);
+                    return { region: reg.region, min: mn, max: mx, mean, med, sd };
+                });
+                if (activeT2Sort === 'mean') {
+                    items.sort((a, b) => b.mean - a.mean);
+                }
+
+                const axis = sharedAxis || niceGraphAxis(
+                    Math.min(...items.map((r) => r.min)),
+                    Math.max(...items.map((r) => r.max)),
+                    isRain,
+                    compact ? 4 : 6
+                );
+
+                const W = compact ? 470 : 920;
+                const H = compact ? 282 : 432;
+                const m = compact
+                    ? { top: 36, right: 56, bottom: 26, left: 118 }
+                    : { top: 42, right: 86, bottom: 32, left: 178 };
+                const pw = W - m.left - m.right;
+                const ph = H - m.top - m.bottom;
+                const rowH = ph / items.length;
+                const xAt = (v) => m.left + ((v - axis.minX) / Math.max(axis.maxX - axis.minX, 1e-6)) * pw;
+
+                let grid = '';
+                for (let xv = axis.minX; xv <= axis.maxX + 1e-9; xv += axis.step) {
+                    const xx = xAt(xv);
+                    grid += `<line x1="${xx.toFixed(1)}" y1="${m.top}" x2="${xx.toFixed(1)}" y2="${m.top + ph}" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>`;
+                    grid += `<text x="${xx.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#b8d0e8" font-size="${compact ? 8.5 : 10}" font-family="Inter,sans-serif">${fmtTick(xv)}</text>`;
+                }
+
+                let natLine = '';
+                if (Number.isFinite(natMean)) {
+                    const nx = xAt(natMean);
+                    const nAnchor = nx > W - m.right - 90 ? 'end' : 'start';
+                    const nDx = nAnchor === 'end' ? -5 : 5;
+                    natLine = `
+                        <line x1="${nx.toFixed(1)}" y1="${m.top - 3}" x2="${nx.toFixed(1)}" y2="${m.top + ph}" stroke="rgba(255,255,255,0.55)" stroke-width="1.3" stroke-dasharray="4 3"/>
+                        <text x="${(nx + nDx).toFixed(1)}" y="${m.top - 7}" text-anchor="${nAnchor}" fill="#e2eeff" font-size="${compact ? 8.5 : 9.8}" font-weight="700" font-family="Inter,sans-serif">Nat Mean ${fmtVal(natMean)}</text>
+                    `;
+                }
+
+                let rowsSvg = '';
+                items.forEach((r, idx) => {
+                    const cy = m.top + (idx + 0.5) * rowH;
+                    const xMin = xAt(r.min);
+                    const xMax = xAt(r.max);
+                    const xSdLo = xAt(Math.max(axis.minX, r.mean - r.sd));
+                    const xSdHi = xAt(Math.min(axis.maxX, r.mean + r.sd));
+                    const xMean = xAt(r.mean);
+                    const xMed = xAt(r.med);
+                    const labelText = compact
+                        ? r.region.replace('REGION IV-A CALABARZON', 'IV-A CALABARZON').replace('REGION IV-B MIMAROPA', 'IV-B MIMAROPA').replace('REGION ', 'Reg. ')
+                        : r.region;
+                    const capH = compact ? 3 : 4;
+                    const bandH = compact ? 4.5 : 6.5;
+                    const dotR = compact ? 3.4 : 4.5;
+                    const dm = compact ? 3.2 : 4.2;
+
+                    rowsSvg += `<g class="t2-graph-row" data-reg="${r.region}" data-q="${qKey}" data-mean="${r.mean.toFixed(4)}" data-med="${r.med.toFixed(4)}" data-sd="${r.sd.toFixed(4)}" data-min="${r.min.toFixed(4)}" data-max="${r.max.toFixed(4)}">`;
+                    rowsSvg += `<rect class="t2-graph-row-bg" x="0" y="${(cy - rowH / 2).toFixed(1)}" width="${W}" height="${rowH.toFixed(1)}" fill="${idx % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'transparent'}"/>`;
+                    rowsSvg += `<text x="${m.left - 8}" y="${(cy + 3.2).toFixed(1)}" text-anchor="end" fill="#e6f0fb" font-size="${compact ? 8.5 : 10.2}" font-weight="600" font-family="Inter,sans-serif">${labelText}</text>`;
+                    rowsSvg += `<line x1="${xMin.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${xMax.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="rgba(198,224,255,0.42)" stroke-width="1.3"/>`;
+                    rowsSvg += `<line x1="${xMin.toFixed(1)}" y1="${(cy - capH).toFixed(1)}" x2="${xMin.toFixed(1)}" y2="${(cy + capH).toFixed(1)}" stroke="rgba(198,224,255,0.55)" stroke-width="1.2"/>`;
+                    rowsSvg += `<line x1="${xMax.toFixed(1)}" y1="${(cy - capH).toFixed(1)}" x2="${xMax.toFixed(1)}" y2="${(cy + capH).toFixed(1)}" stroke="rgba(198,224,255,0.55)" stroke-width="1.2"/>`;
+                    rowsSvg += `<rect x="${xSdLo.toFixed(1)}" y="${(cy - bandH / 2).toFixed(1)}" width="${Math.max(xSdHi - xSdLo, 2).toFixed(1)}" height="${bandH}" rx="2.5" fill="${accent}" fill-opacity="0.32"/>`;
+                    rowsSvg += `<polygon points="${xMed.toFixed(1)},${(cy - dm).toFixed(1)} ${(xMed + dm).toFixed(1)},${cy.toFixed(1)} ${xMed.toFixed(1)},${(cy + dm).toFixed(1)} ${(xMed - dm).toFixed(1)},${cy.toFixed(1)}" fill="#fbbf24" stroke="#0b1e33" stroke-width="0.8"/>`;
+                    rowsSvg += `<circle cx="${xMean.toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR}" fill="${accent}" stroke="#0b1e33" stroke-width="1.1"/>`;
+                    rowsSvg += `<text x="${W - m.right + 8}" y="${(cy + 3.2).toFixed(1)}" fill="${accent}" font-size="${compact ? 8.5 : 10}" font-weight="700" font-family="Inter,sans-serif">${fmtVal(r.mean)}</text>`;
+                    rowsSvg += `</g>`;
+                });
+
+                const titleHtml = compact
+                    ? `<text x="${m.left}" y="16" fill="#ffffff" font-size="11.5" font-weight="700" font-family="Outfit,sans-serif">${qKey} &bull; ${varObj.shortLabel} (${varObj.unit})</text>`
+                    : `<text x="${m.left}" y="17" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Outfit,sans-serif">${varObj.label} &bull; ${qKey} Across 16 Regions (N = 20 per region)</text>`;
+
+                return `<svg class="hm-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${titleHtml}${grid}${rowsSvg}${natLine}</svg>`;
+            };
+
+            const buildSummaryProfileSvg = () => {
+                const items = varObj.regions.map((reg) => {
+                    const qVals = quarters.map((q) => parseFloat(reg[q][2]));
+                    const avg = qVals.reduce((s, v) => s + v, 0) / 4;
+                    return {
+                        region: reg.region,
+                        qVals,
+                        avg,
+                        minQ: Math.min(...qVals),
+                        maxQ: Math.max(...qVals)
+                    };
+                });
+                if (activeT2Sort === 'mean') {
+                    items.sort((a, b) => b.avg - a.avg);
+                }
+
+                const axis = niceGraphAxis(
+                    Math.min(...items.map((r) => r.minQ)),
+                    Math.max(...items.map((r) => r.maxQ)),
+                    isRain,
+                    6
+                );
+
+                const W = 920;
+                const H = 420;
+                const m = { top: 30, right: 86, bottom: 32, left: 178 };
+                const pw = W - m.left - m.right;
+                const ph = H - m.top - m.bottom;
+                const rowH = ph / items.length;
+                const xAt = (v) => m.left + ((v - axis.minX) / Math.max(axis.maxX - axis.minX, 1e-6)) * pw;
+                const qCols = ['#78beff', '#ffb074', '#34d399', '#a78bfa'];
+
+                let grid = '';
+                for (let xv = axis.minX; xv <= axis.maxX + 1e-9; xv += axis.step) {
+                    const xx = xAt(xv);
+                    grid += `<line x1="${xx.toFixed(1)}" y1="${m.top}" x2="${xx.toFixed(1)}" y2="${m.top + ph}" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>`;
+                    grid += `<text x="${xx.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#b8d0e8" font-size="10" font-family="Inter,sans-serif">${fmtTick(xv)}</text>`;
+                }
+
+                let rowsSvg = '';
+                items.forEach((r, idx) => {
+                    const cy = m.top + (idx + 0.5) * rowH;
+                    const xLo = xAt(r.minQ);
+                    const xHi = xAt(r.maxQ);
+                    const xAvg = xAt(r.avg);
+
+                    rowsSvg += `<g class="t2-graph-row" data-reg="${r.region}" data-q="SUMMARY" data-avg="${r.avg.toFixed(4)}" data-q1="${r.qVals[0].toFixed(4)}" data-q2="${r.qVals[1].toFixed(4)}" data-q3="${r.qVals[2].toFixed(4)}" data-q4="${r.qVals[3].toFixed(4)}" data-swing="${(r.maxQ - r.minQ).toFixed(4)}">`;
+                    rowsSvg += `<rect class="t2-graph-row-bg" x="0" y="${(cy - rowH / 2).toFixed(1)}" width="${W}" height="${rowH.toFixed(1)}" fill="${idx % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'transparent'}"/>`;
+                    rowsSvg += `<text x="${m.left - 8}" y="${(cy + 3.2).toFixed(1)}" text-anchor="end" fill="#e6f0fb" font-size="10.2" font-weight="600" font-family="Inter,sans-serif">${r.region}</text>`;
+                    rowsSvg += `<line x1="${xLo.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${xHi.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="rgba(255,255,255,0.34)" stroke-width="2"/>`;
+                    r.qVals.forEach((qv, qi) => {
+                        rowsSvg += `<circle cx="${xAt(qv).toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${qCols[qi]}" stroke="#0b1e33" stroke-width="1"/>`;
+                    });
+                    rowsSvg += `<polygon points="${xAvg.toFixed(1)},${(cy - 5).toFixed(1)} ${(xAvg + 5).toFixed(1)},${cy.toFixed(1)} ${xAvg.toFixed(1)},${(cy + 5).toFixed(1)} ${(xAvg - 5).toFixed(1)},${cy.toFixed(1)}" fill="#ffffff" stroke="#0b1e33" stroke-width="1"/>`;
+                    rowsSvg += `<text x="${W - m.right + 8}" y="${(cy + 3.2).toFixed(1)}" fill="#e2eeff" font-size="10" font-weight="700" font-family="Inter,sans-serif">${fmtVal(r.avg)}</text>`;
+                    rowsSvg += `</g>`;
+                });
+
+                return `
+                    <svg class="hm-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+                        <text x="${m.left}" y="17" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Outfit,sans-serif">Seasonal Quarterly Profile &amp; Overall Mean &mdash; ${varObj.label}</text>
+                        ${grid}${rowsSvg}
+                    </svg>
+                `;
+            };
+
+            let legendHtml = '';
+            let bodyHtml = '';
+            if (activeQuarter === 'SUMMARY') {
+                legendHtml = `
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:#78beff;display:inline-block;"></span>Q1</span>
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:#ffb074;display:inline-block;"></span>Q2</span>
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block;"></span>Q3</span>
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:#a78bfa;display:inline-block;"></span>Q4</span>
+                    <span class="t2-graph-leg-item"><span style="width:8px;height:8px;background:#ffffff;transform:rotate(45deg);display:inline-block;"></span>Overall Mean</span>
+                `;
+                bodyHtml = `<div class="t2-graph-wrap">${buildSummaryProfileSvg()}</div>`;
+            } else if (activeQuarter === 'ALL') {
+                const allMins = varObj.regions.flatMap((r) => quarters.map((q) => parseFloat(r[q][0])));
+                const allMaxs = varObj.regions.flatMap((r) => quarters.map((q) => parseFloat(r[q][1])));
+                const sharedAxis = niceGraphAxis(Math.min(...allMins), Math.max(...allMaxs), isRain, 4);
+                legendHtml = `
+                    <span class="t2-graph-leg-item"><span style="width:14px;height:2px;background:rgba(198,224,255,0.55);display:inline-block;"></span>Min–Max</span>
+                    <span class="t2-graph-leg-item"><span style="width:14px;height:6px;border-radius:2px;background:${accent};opacity:0.45;display:inline-block;"></span>Mean &plusmn; SD</span>
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:${accent};display:inline-block;"></span>Mean</span>
+                    <span class="t2-graph-leg-item"><span style="width:8px;height:8px;background:#fbbf24;transform:rotate(45deg);display:inline-block;"></span>Median</span>
+                `;
+                bodyHtml = `
+                    <div class="hm-grid-2x2">
+                        ${quarters.map((q) => `<div class="hm-panel">${buildSingleQuarterSvg(q, sharedAxis, true)}</div>`).join('')}
+                    </div>
+                `;
+            } else {
+                legendHtml = `
+                    <span class="t2-graph-leg-item"><span style="width:14px;height:2px;background:rgba(198,224,255,0.55);display:inline-block;"></span>Min–Max Range</span>
+                    <span class="t2-graph-leg-item"><span style="width:14px;height:6px;border-radius:2px;background:${accent};opacity:0.45;display:inline-block;"></span>Mean &plusmn; 1 SD</span>
+                    <span class="t2-graph-leg-item"><span style="width:9px;height:9px;border-radius:50%;background:${accent};display:inline-block;"></span>Mean</span>
+                    <span class="t2-graph-leg-item"><span style="width:8px;height:8px;background:#fbbf24;transform:rotate(45deg);display:inline-block;"></span>Median</span>
+                `;
+                bodyHtml = `<div class="t2-graph-wrap">${buildSingleQuarterSvg(activeQuarter, null, false)}</div>`;
+            }
+
+            t2GraphStage.innerHTML = `
+                <div class="t2-graph-bar">
+                    <div class="t2-graph-legend">${legendHtml}</div>
+                    <div class="seg-group" role="tablist" aria-label="Sort Regions">
+                        <button type="button" class="seg-btn${activeT2Sort === 'mean' ? ' is-active' : ''}" data-t2-sort="mean">Sort: Highest First</button>
+                        <button type="button" class="seg-btn${activeT2Sort === 'region' ? ' is-active' : ''}" data-t2-sort="region">Region Order</button>
+                    </div>
+                </div>
+                ${bodyHtml}
+            `;
+
+            t2GraphStage.querySelectorAll('[data-t2-sort]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    activeT2Sort = btn.dataset.t2Sort;
+                    renderT2Graph();
+                });
+            });
+
+            t2GraphStage.querySelectorAll('.t2-graph-row').forEach((rowEl) => {
+                rowEl.addEventListener('mousemove', (e) => {
+                    const regName = rowEl.dataset.reg;
+                    const qKey = rowEl.dataset.q;
+                    if (qKey === 'SUMMARY') {
+                        showT2Tooltip(e.clientX, e.clientY, `
+                            <div class="tt-head">${regName} &bull; ${varObj.label}</div>
+                            <div class="tt-row">Overall Mean: <strong>${rowEl.dataset.avg} ${varObj.unit}</strong> &bull; Swing: <strong>${rowEl.dataset.swing}</strong></div>
+                            <div class="tt-row">Q1: <strong>${rowEl.dataset.q1}</strong> &bull; Q2: <strong>${rowEl.dataset.q2}</strong> &bull; Q3: <strong>${rowEl.dataset.q3}</strong> &bull; Q4: <strong>${rowEl.dataset.q4}</strong></div>
+                        `);
+                    } else {
+                        showT2Tooltip(e.clientX, e.clientY, `
+                            <div class="tt-head">${regName} &bull; ${varObj.label} (${qKey})</div>
+                            <div class="tt-row">Mean: <strong>${rowEl.dataset.mean}</strong> &bull; Median: <strong>${rowEl.dataset.med}</strong> &bull; SD: <strong>${rowEl.dataset.sd}</strong></div>
+                            <div class="tt-row">Min: <strong>${rowEl.dataset.min}</strong> &bull; Max: <strong>${rowEl.dataset.max}</strong> ${varObj.unit} (N = 20)</div>
+                        `);
+                    }
+                });
+                rowEl.addEventListener('mouseleave', hideT2Tooltip);
+            });
+        }
 
         function formatMapNum(valStr, varKey) {
             const num = parseFloat(valStr);
@@ -930,13 +1186,17 @@
             qButtons.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.quarter === activeQuarter));
 
             const isMap = activeT2View === 'map';
-            if (t2TableWrap) t2TableWrap.hidden = isMap;
+            const isGraph = activeT2View === 'graph';
+            if (t2TableWrap) t2TableWrap.hidden = isMap || isGraph;
+            if (t2GraphStage) t2GraphStage.hidden = !isGraph;
             if (t2MapStage) t2MapStage.hidden = !isMap;
 
             if (activeQuarter === 'SUMMARY') {
                 t2Caption.textContent = isMap
                     ? `16-Region Philippine Map (${varObj.label}) — Q1–Q4 Overall Means`
-                    : `16-Region Quarterly Mean Summary — ${varObj.label}`;
+                    : isGraph
+                        ? `16-Region Seasonal Mean Profile — ${varObj.label}`
+                        : `16-Region Quarterly Mean Summary — ${varObj.label}`;
                 t2Head.innerHTML = `
                     <tr>
                         <th>Region</th>
@@ -978,13 +1238,16 @@
                     `;
                 }
                 if (isMap) renderT2Map();
+                if (isGraph) renderT2Graph();
                 return;
             }
 
             if (activeQuarter === 'ALL') {
                 t2Caption.textContent = isMap
                     ? `16-Region Philippine Maps — ${varObj.label} • Q1 to Q4`
-                    : `Regional Quarterly Descriptive Statistics — ${varObj.label} • Q1–Q4 (16 Regions)`;
+                    : isGraph
+                        ? `Regional Quarterly Distribution Graph — ${varObj.label} • Q1 to Q4`
+                        : `Regional Quarterly Descriptive Statistics — ${varObj.label} • Q1–Q4 (16 Regions)`;
                 t2Head.innerHTML = `
                     <tr>
                         <th>Region</th>
@@ -1037,12 +1300,15 @@
                     `;
                 }
                 if (isMap) renderT2Map();
+                if (isGraph) renderT2Graph();
                 return;
             }
 
             t2Caption.textContent = isMap
                 ? `16-Region Philippine Map — ${varObj.label} • ${activeQuarter}`
-                : `Regional Quarterly Descriptive Statistics — ${varObj.label} • ${activeQuarter}`;
+                : isGraph
+                    ? `Regional Descriptive Graph — ${varObj.label} • ${activeQuarter}`
+                    : `Regional Quarterly Descriptive Statistics — ${varObj.label} • ${activeQuarter}`;
             t2Head.innerHTML = `
                 <tr>
                     <th>Region</th>
@@ -1091,6 +1357,7 @@
                 `;
             }
             if (isMap) renderT2Map();
+            if (isGraph) renderT2Graph();
         }
 
         t2ViewButtons.forEach((btn) => {
