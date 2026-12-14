@@ -60,10 +60,416 @@ window.initSop5 = function initSop5() {
         const stage = card.querySelector('[data-role="s5d-stage"]');
         const btns = Array.from(card.querySelectorAll('[data-s5d-mode]'));
         let mode = 'table';
+        let chartView = 'rice_log'; // 'rice_log' | 'all_vars'
+        let quarterFilter = 'ALL'; // 'ALL' | 'Q1' | 'Q2' | 'Q3' | 'Q4'
+        let regionFilter = 'ALL'; // 'ALL' | regionName
+
+        // Build unified 1,280-observation panel dataset (16 regions x 20 years x 4 quarters)
+        const hm = window.SOP2_HEATMAP;
+        const s1 = window.SOP1_SERIES;
+        const normName = (name) => String(name || '').toUpperCase().replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+        const s1Lookup = {};
+        if (s1 && s1.regions) {
+            Object.keys(s1.regions).forEach((k) => { s1Lookup[normName(k)] = s1.regions[k]; });
+        }
+
+        const regionsList = hm && Array.isArray(hm.regions) ? hm.regions : [];
+        const quartersList = ['Q1', 'Q2', 'Q3', 'Q4'];
+        const panelObs = [];
+        if (hm && hm.quarters && Array.isArray(hm.years)) {
+            regionsList.forEach((reg) => {
+                const climate = s1Lookup[normName(reg)] || null;
+                hm.years.forEach((yr, yi) => {
+                    quartersList.forEach((q, qi) => {
+                        const arr = hm.quarters[q]?.[reg];
+                        if (!arr || !arr[yi]) return;
+                        const rice = arr[yi][1];
+                        const pIdx = yi * 4 + qi;
+                        panelObs.push({
+                            region: reg,
+                            quarter: q,
+                            year: yr,
+                            rice,
+                            logRice: rice > 0 ? Math.log(rice) : NaN,
+                            rain: climate ? climate.rain[pIdx] : NaN,
+                            tmax: climate ? climate.tmax[pIdx] : NaN,
+                            tmin: climate ? climate.tmin[pIdx] : NaN
+                        });
+                    });
+                });
+            });
+        }
+
+        function computeStats(vals) {
+            const n = vals.length;
+            if (!n) return null;
+            const sorted = [...vals].sort((a, b) => a - b);
+            const mean = vals.reduce((acc, v) => acc + v, 0) / n;
+            let s2 = 0;
+            let s3 = 0;
+            for (let i = 0; i < n; i++) {
+                const diff = vals[i] - mean;
+                s2 += diff * diff;
+                s3 += diff * diff * diff;
+            }
+            const m2 = s2 / n;
+            const sd = n > 1 ? Math.sqrt(s2 / (n - 1)) : 0;
+            const skew = m2 > 0 ? (s3 / n) / Math.pow(m2, 1.5) : 0;
+            const mid = (n - 1) / 2;
+            const median = (sorted[Math.floor(mid)] + sorted[Math.ceil(mid)]) / 2;
+            return { n, min: sorted[0], max: sorted[n - 1], mean, median, sd, skew };
+        }
+
+        function niceStep(rawStep) {
+            if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+            const pow = Math.pow(10, Math.floor(Math.log10(rawStep)));
+            const frac = rawStep / pow;
+            if (frac <= 1.15) return 1 * pow;
+            if (frac <= 2.2) return 2 * pow;
+            if (frac <= 3.2) return 2.5 * pow;
+            if (frac <= 5.5) return 5 * pow;
+            return 10 * pow;
+        }
+
+        function buildBins(obs, accessor, fixedStep, forceZeroStart, targetBins) {
+            const valid = obs.filter((o) => Number.isFinite(accessor(o)));
+            if (!valid.length) return { bins: [], step: 1, xMin: 0, xMax: 1 };
+            const vals = valid.map(accessor);
+            const minV = Math.min(...vals);
+            const maxV = Math.max(...vals);
+            const span = Math.max(maxV - minV, 1e-6);
+            const step = fixedStep || niceStep(span / (targetBins || 14));
+            const xMin = forceZeroStart ? 0 : Math.floor(minV / step) * step;
+            let nBins = Math.max(1, Math.ceil((maxV - xMin) / step));
+            if (xMin + nBins * step <= maxV + 1e-9) nBins += 1;
+            const xMax = xMin + nBins * step;
+
+            const bins = Array.from({ length: nBins }, (_, idx) => ({
+                x0: xMin + idx * step,
+                x1: xMin + (idx + 1) * step,
+                count: 0,
+                regCounts: new Map()
+            }));
+
+            valid.forEach((o) => {
+                const v = accessor(o);
+                let bi = Math.floor((v - xMin) / step);
+                if (bi < 0) bi = 0;
+                if (bi >= nBins) bi = nBins - 1;
+                const b = bins[bi];
+                b.count += 1;
+                b.regCounts.set(o.region, (b.regCounts.get(o.region) || 0) + 1);
+            });
+
+            return { bins, step, xMin, xMax };
+        }
+
+        function buildHistPanelSvg(cfg, obs) {
+            const H = cfg.H || 272;
+            const W = 460;
+            const m = { top: 46, right: 18, bottom: 44, left: 46 };
+            const pw = W - m.left - m.right;
+            const ph = H - m.top - m.bottom;
+
+            const vals = obs.map(cfg.accessor).filter(Number.isFinite);
+            const stats = computeStats(vals);
+            if (!stats) {
+                return `<svg class="hm-svg" viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#b8d0e8" font-size="12">No observations for this selection</text></svg>`;
+            }
+
+            const isAllReg = regionFilter === 'ALL';
+            const fixedStep = isAllReg && quarterFilter === 'ALL' ? cfg.fixedStepFull : (isAllReg ? cfg.fixedStepAllReg : null);
+            const { bins, step, xMin, xMax } = buildBins(obs, cfg.accessor, fixedStep, cfg.forceZeroStart && isAllReg, isAllReg ? 18 : 12);
+
+            const maxBar = Math.max(1, ...bins.map((b) => b.count));
+            const normalPeak = (cfg.showNormal && stats.sd > 0)
+                ? (stats.n * step) / (stats.sd * Math.sqrt(2 * Math.PI))
+                : 0;
+            const rawYMax = Math.max(maxBar, normalPeak) * 1.22;
+            const yStep = Math.max(1, niceStep(rawYMax / 4));
+            const yMax = Math.max(yStep, Math.ceil(rawYMax / yStep) * yStep);
+
+            const xAt = (v) => m.left + ((v - xMin) / Math.max(xMax - xMin, 1e-9)) * pw;
+            const yAt = (c) => m.top + ph - (c / yMax) * ph;
+
+            // Y gridlines
+            let grid = '';
+            for (let yv = 0; yv <= yMax + 1e-9; yv += yStep) {
+                const yy = yAt(yv);
+                grid += `<line x1="${m.left}" y1="${yy.toFixed(1)}" x2="${W - m.right}" y2="${yy.toFixed(1)}" stroke="rgba(255,255,255,${yv === 0 ? '0.28' : '0.10'})" stroke-width="1"/>`;
+                grid += `<text x="${m.left - 7}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#b8d0e8" font-size="9.5" font-family="Inter,sans-serif">${Math.round(yv)}</text>`;
+            }
+
+            // Bars
+            let barsSvg = '';
+            let cum = 0;
+            bins.forEach((b) => {
+                cum += b.count;
+                if (b.count === 0) return;
+                const bx0 = xAt(b.x0);
+                const bx1 = xAt(b.x1);
+                const bw = Math.max(bx1 - bx0 - 1.2, 1.5);
+                const by = yAt(b.count);
+                const bh = Math.max(m.top + ph - by, 1.5);
+                const pct = ((b.count / stats.n) * 100).toFixed(1);
+                const cumPct = ((cum / stats.n) * 100).toFixed(1);
+                const topRegs = Array.from(b.regCounts.entries())
+                    .sort((a, c) => c[1] - a[1])
+                    .slice(0, 3)
+                    .map(([rName, cnt]) => `${rName.replace(/ \([^)]+\)/, '')} (${cnt})`)
+                    .join(', ');
+                const extraStr = cfg.extraInfo ? cfg.extraInfo(b.x0, b.x1) : '';
+                barsSvg += `<rect class="s5d-bar" data-panel="${cfg.title}" data-range="${cfg.fmtRange(b.x0, b.x1)}" data-extra="${extraStr}" data-count="${b.count}" data-n="${stats.n}" data-pct="${pct}" data-cum="${cumPct}" data-top="${topRegs}" x="${(bx0 + 0.6).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${cfg.color}" fill-opacity="0.78" stroke="${cfg.barStroke}" stroke-width="0.6"/>`;
+            });
+
+            // Optional normal distribution curve overlay
+            let normalPath = '';
+            const curveCol = cfg.curveColor || '#34d399';
+            if (cfg.showNormal && stats.sd > 0) {
+                const pts = [];
+                const nPts = 64;
+                for (let i = 0; i <= nPts; i++) {
+                    const xv = xMin + (i / nPts) * (xMax - xMin);
+                    const z = (xv - stats.mean) / stats.sd;
+                    const density = Math.exp(-0.5 * z * z) / (stats.sd * Math.sqrt(2 * Math.PI));
+                    const expectedFreq = stats.n * step * density;
+                    pts.push(`${xAt(xv).toFixed(1)},${yAt(expectedFreq).toFixed(1)}`);
+                }
+                normalPath = `<polyline points="${pts.join(' ')}" fill="none" stroke="${curveCol}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+            }
+
+            // Mean & Median reference lines with anti-overlap label offset
+            const mx = xAt(stats.mean);
+            const mdx = xAt(stats.median);
+            const closeLines = Math.abs(mx - mdx) < 54;
+            const meanLabelY = m.top + 9;
+            const medLabelY = closeLines ? m.top + 20 : m.top + 9;
+            const meanAnchor = mx > W - m.right - 46 ? 'end' : 'start';
+            const medAnchor = mdx < m.left + 46 ? 'start' : (closeLines && mdx <= mx ? 'end' : 'start');
+            const meanDx = meanAnchor === 'end' ? -4 : 4;
+            const medDx = medAnchor === 'end' ? -4 : 4;
+
+            const refLines = `
+                <line x1="${mx.toFixed(1)}" y1="${m.top}" x2="${mx.toFixed(1)}" y2="${m.top + ph}" stroke="#78beff" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="${(mx + meanDx).toFixed(1)}" y="${meanLabelY}" text-anchor="${meanAnchor}" fill="#9fd0ff" font-size="9" font-weight="700" font-family="Inter,sans-serif">Mean ${cfg.fmtVal(stats.mean)}</text>
+                <line x1="${mdx.toFixed(1)}" y1="${m.top}" x2="${mdx.toFixed(1)}" y2="${m.top + ph}" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="2.5 2.5"/>
+                <text x="${(mdx + medDx).toFixed(1)}" y="${medLabelY}" text-anchor="${medAnchor}" fill="#fcd34d" font-size="9" font-weight="700" font-family="Inter,sans-serif">Med ${cfg.fmtVal(stats.median)}</text>
+            `;
+
+            // X ticks
+            const xSpan = xMax - xMin;
+            const xTickStep = niceStep(xSpan / 4.5);
+            const firstTick = Math.ceil(xMin / xTickStep) * xTickStep;
+            let xTicks = '';
+            for (let xv = firstTick; xv <= xMax + 1e-9; xv += xTickStep) {
+                const xx = xAt(xv);
+                if (xx < m.left - 4 || xx > W - m.right + 4) continue;
+                xTicks += `<line x1="${xx.toFixed(1)}" y1="${m.top + ph}" x2="${xx.toFixed(1)}" y2="${m.top + ph + 4}" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>`;
+                xTicks += `<text x="${xx.toFixed(1)}" y="${m.top + ph + 15}" text-anchor="middle" fill="#cfe6ff" font-size="9.5" font-family="Inter,sans-serif">${cfg.fmtAxis(xv)}</text>`;
+            }
+
+            // Skewness badge
+            const absSkew = Math.abs(stats.skew);
+            const skewTag = absSkew <= 0.5 ? 'Approx. symmetric' : (stats.skew > 0 ? 'Right-skewed' : 'Left-skewed');
+            const skewCol = absSkew <= 0.5 ? '#6ee7b7' : '#fbbf24';
+            const skewBg = absSkew <= 0.5 ? 'rgba(52,211,153,0.16)' : 'rgba(251,191,36,0.16)';
+            const skewStroke = absSkew <= 0.5 ? 'rgba(52,211,153,0.45)' : 'rgba(251,191,36,0.45)';
+            const skewSign = stats.skew >= 0 ? '+' : '';
+
+            return `
+                <svg class="hm-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+                    <text x="${m.left}" y="17" fill="#ffffff" font-size="12" font-weight="700" font-family="Outfit,sans-serif">${cfg.title}</text>
+                    <text x="${m.left}" y="32" fill="#b8d0e8" font-size="9.5" font-family="Inter,sans-serif">SD = ${cfg.fmtVal(stats.sd)} &bull; Range [${cfg.fmtVal(stats.min)} – ${cfg.fmtVal(stats.max)}]</text>
+                    <rect x="${W - m.right - 144}" y="7" width="144" height="20" rx="10" fill="${skewBg}" stroke="${skewStroke}"/>
+                    <text x="${W - m.right - 72}" y="20.5" text-anchor="middle" fill="${skewCol}" font-size="9" font-weight="700" font-family="Inter,sans-serif">Skew ${skewSign}${stats.skew.toFixed(2)} &bull; ${skewTag}</text>
+                    ${grid}
+                    ${barsSvg}
+                    ${normalPath}
+                    ${refLines}
+                    ${xTicks}
+                    <text x="${m.left + pw / 2}" y="${H - 7}" text-anchor="middle" fill="#9fd0ff" font-size="9.5" font-weight="600" font-family="Inter,sans-serif">${cfg.unit}${cfg.showNormal ? `  •  ${cfg.curveLabel || 'Emerald'} curve = Normal N(μ, σ) fit` : ''}</text>
+                </svg>
+            `;
+        }
+
+        const RICE_LOG_CONFIGS = [
+            {
+                key: 'rice',
+                title: 'Quarterly Rice Production (Raw)',
+                unit: 'Production (Metric Tons)',
+                color: '#78beff',
+                barStroke: 'rgba(205, 232, 255, 0.55)',
+                fixedStepFull: 50000,
+                fixedStepAllReg: 50000,
+                forceZeroStart: true,
+                showNormal: false,
+                accessor: (o) => o.rice,
+                fmtVal: (v) => v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : `${Math.round(v).toLocaleString()}`,
+                fmtAxis: (v) => v === 0 ? '0' : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1000)}k`,
+                fmtRange: (a, b) => `${Math.round(a).toLocaleString()} – ${Math.round(b).toLocaleString()} MT`,
+                H: 274
+            },
+            {
+                key: 'logRice',
+                title: 'Log Quarterly Rice Production (ln)',
+                unit: 'ln(Production in Metric Tons)',
+                color: '#a78bfa',
+                barStroke: 'rgba(224, 214, 255, 0.55)',
+                fixedStepFull: 0.1,
+                fixedStepAllReg: 0.15,
+                forceZeroStart: false,
+                showNormal: true,
+                accessor: (o) => o.logRice,
+                fmtVal: (v) => v.toFixed(2),
+                fmtAxis: (v) => Number.isInteger(Number(v.toFixed(2))) ? v.toFixed(0) : v.toFixed(1),
+                fmtRange: (a, b) => `${a.toFixed(2)} – ${b.toFixed(2)} ln(MT)`,
+                extraInfo: (a, b) => `≈ ${Math.round(Math.exp(a)).toLocaleString()} – ${Math.round(Math.exp(b)).toLocaleString()} MT`,
+                H: 274
+            }
+        ];
+
+        const ALL_VARS_CONFIGS = [
+            {
+                ...RICE_LOG_CONFIGS[0],
+                title: 'Rice Production (MT)',
+                H: 222
+            },
+            {
+                key: 'rain',
+                title: 'Quarterly Rainfall (mm)',
+                unit: 'Rainfall (mm)',
+                color: '#38bdf8',
+                barStroke: 'rgba(205, 240, 255, 0.55)',
+                fixedStepFull: 150,
+                fixedStepAllReg: 150,
+                forceZeroStart: true,
+                showNormal: false,
+                accessor: (o) => o.rain,
+                fmtVal: (v) => `${v.toFixed(1)}`,
+                fmtAxis: (v) => `${Math.round(v)}`,
+                fmtRange: (a, b) => `${a.toFixed(0)} – ${b.toFixed(0)} mm`,
+                H: 222
+            },
+            {
+                key: 'tmax',
+                title: 'Mean Maximum Temp (TMAX)',
+                unit: 'Temperature (°C)',
+                color: '#ffb074',
+                barStroke: 'rgba(255, 224, 194, 0.55)',
+                fixedStepFull: 0.5,
+                fixedStepAllReg: 0.5,
+                forceZeroStart: false,
+                showNormal: true,
+                accessor: (o) => o.tmax,
+                fmtVal: (v) => `${v.toFixed(2)}°C`,
+                fmtAxis: (v) => `${v.toFixed(1)}`,
+                fmtRange: (a, b) => `${a.toFixed(2)} – ${b.toFixed(2)} °C`,
+                H: 222
+            },
+            {
+                key: 'tmin',
+                title: 'Mean Minimum Temp (TMIN)',
+                unit: 'Temperature (°C)',
+                color: '#34d399',
+                barStroke: 'rgba(195, 250, 225, 0.55)',
+                curveColor: '#f8fafc',
+                curveLabel: 'White',
+                fixedStepFull: 0.5,
+                fixedStepAllReg: 0.5,
+                forceZeroStart: false,
+                showNormal: true,
+                accessor: (o) => o.tmin,
+                fmtVal: (v) => `${v.toFixed(2)}°C`,
+                fmtAxis: (v) => `${v.toFixed(1)}`,
+                fmtRange: (a, b) => `${a.toFixed(2)} – ${b.toFixed(2)} °C`,
+                H: 222
+            }
+        ];
+
+        const renderChart = () => {
+            if (!panelObs.length) {
+                stage.innerHTML = `<div class="table-scroll"><p>Panel observation data is unavailable.</p></div>`;
+                return;
+            }
+            const filtered = panelObs.filter((o) =>
+                (quarterFilter === 'ALL' || o.quarter === quarterFilter) &&
+                (regionFilter === 'ALL' || o.region === regionFilter)
+            );
+            const cfgs = chartView === 'all_vars' ? ALL_VARS_CONFIGS : RICE_LOG_CONFIGS;
+
+            const regOptions = [
+                `<option value="ALL"${regionFilter === 'ALL' ? ' selected' : ''}>All 16 Regions</option>`,
+                ...regionsList.map((r) => `<option value="${r}"${regionFilter === r ? ' selected' : ''}>${r}</option>`)
+            ].join('');
+
+            stage.innerHTML = `
+                <div class="s5d-controls">
+                    <div class="seg-group" role="tablist" aria-label="Distribution View">
+                        <button type="button" class="seg-btn${chartView === 'rice_log' ? ' is-active' : ''}" data-s5d-view="rice_log">Rice vs. Log(Rice)</button>
+                        <button type="button" class="seg-btn${chartView === 'all_vars' ? ' is-active' : ''}" data-s5d-view="all_vars">All 4 Variables</button>
+                    </div>
+                    <div class="seg-group" role="tablist" aria-label="Filter Quarter">
+                        <button type="button" class="seg-btn${quarterFilter === 'ALL' ? ' is-active' : ''}" data-s5d-q="ALL">All Q</button>
+                        ${quartersList.map((q) => `<button type="button" class="seg-btn${quarterFilter === q ? ' is-active' : ''}" data-s5d-q="${q}">${q}</button>`).join('')}
+                    </div>
+                    <select class="region-select" data-s5d-filter="region" aria-label="Filter Region">
+                        ${regOptions}
+                    </select>
+                    <span class="s5d-count-badge">n = ${filtered.length.toLocaleString()} obs</span>
+                </div>
+                <div class="hm-grid-2x2">
+                    ${cfgs.map((c) => `<div class="hm-panel">${buildHistPanelSvg(c, filtered)}</div>`).join('')}
+                </div>
+            `;
+
+            stage.querySelectorAll('[data-s5d-view]').forEach((b) => {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    chartView = b.dataset.s5dView;
+                    renderChart();
+                });
+            });
+            stage.querySelectorAll('[data-s5d-q]').forEach((b) => {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    quarterFilter = b.dataset.s5dQ;
+                    renderChart();
+                });
+            });
+            const regSel = stage.querySelector('[data-s5d-filter="region"]');
+            if (regSel) {
+                regSel.addEventListener('click', (e) => e.stopPropagation());
+                regSel.addEventListener('change', (e) => {
+                    e.stopPropagation();
+                    regionFilter = e.target.value;
+                    renderChart();
+                });
+            }
+            stage.querySelectorAll('.s5d-bar').forEach((el) => {
+                el.addEventListener('mousemove', (e) => {
+                    const extra = el.dataset.extra ? `<div class="tt-row">${el.dataset.extra}</div>` : '';
+                    const topRow = regionFilter === 'ALL' && el.dataset.top
+                        ? `<div class="tt-row">Top regions: <strong>${el.dataset.top}</strong></div>`
+                        : '';
+                    showTooltip(e.clientX, e.clientY, `
+                        <div class="tt-head">${el.dataset.panel}</div>
+                        <div class="tt-row">Bin: <strong>${el.dataset.range}</strong></div>
+                        ${extra}
+                        <div class="tt-row">Count: <strong>${el.dataset.count}</strong> of ${Number(el.dataset.n).toLocaleString()} (<strong>${el.dataset.pct}%</strong>) &bull; Cum: <strong>${el.dataset.cum}%</strong></div>
+                        ${topRow}
+                    `);
+                });
+                el.addEventListener('mouseleave', hideTooltip);
+            });
+        };
+
         const render = () => {
+            hideTooltip();
             btns.forEach((b) => b.classList.toggle('is-active', b.dataset.s5dMode === mode));
             if (mode === 'r_img') {
                 stage.innerHTML = `<div class="r-proof-stage"><img class="r-proof-img" src="assets/sop5/SOP5_Figure_01_Rice_Distribution.png" alt="Rice Production Distribution Before and After Log Transformation"></div>`;
+            } else if (mode === 'chart') {
+                renderChart();
             } else {
                 stage.innerHTML = `<div class="table-scroll">${renderHtmlTable(d.tables[1], 1, [5])}</div>`;
             }

@@ -1739,6 +1739,40 @@ html, body {
     display: block;
 }
 
+.s5d-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.s5d-count-badge {
+    margin-left: auto;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(159, 208, 255, 0.14);
+    border: 1px solid rgba(159, 208, 255, 0.34);
+    color: var(--accent-ice);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.s5d-bar {
+    cursor: pointer;
+    transition: fill-opacity 110ms ease, stroke 110ms ease;
+}
+
+.s5d-bar:hover {
+    fill-opacity: 1 !important;
+    stroke: #ffffff;
+    stroke-width: 1.25;
+}
+
 .hm-cell {
     cursor: crosshair;
     transition: opacity 100ms ease;
