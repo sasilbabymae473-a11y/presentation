@@ -496,16 +496,7 @@ html, body {
     box-shadow: 0 18px 42px rgba(4, 14, 28, 0.44);
 }
 
-.expandable-card.is-card-focused.compliance-card {
-    top: clamp(40px, 5vh, 54px);
-    width: auto;
-    max-width: min(920px, calc(100vw - 32px));
-    margin-left: auto;
-    margin-right: auto;
-    padding: clamp(48px, 5.8vh, 58px) clamp(18px, 2vw, 26px) clamp(14px, 2vh, 22px);
-}
-
-.expandable-card.is-card-focused .compliance-stage-wrap {
+.expandable-card.is-card-focused.compliance-card .compliance-stage-wrap {
     flex: 1 1 0%;
     min-height: 0;
     width: 100%;
@@ -1130,34 +1121,77 @@ html, body {
     display: inline;
 }
 
-.card-focus-backdrop[hidden] {
+.card-focus-backdrop[hidden],
+.card-focus-layer[hidden] {
     display: none;
 }
 
 .card-focus-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 900;
-    background: rgba(8, 22, 38, 0.74);
+    z-index: 1040;
+    background: rgba(8, 22, 38, 0.82);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
 
-.expandable-card.is-card-focused {
+.card-focus-layer {
     position: fixed;
-    inset: clamp(32px, 4.2vh, 46px) clamp(12px, 1.5vw, 24px) clamp(58px, 6.8vh, 72px);
-    z-index: 960;
-    margin-top: 0;
+    inset: 0;
+    z-index: 1050;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+}
+
+.card-focus-placeholder {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.expandable-card.is-card-focused {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    border: none;
     opacity: 1 !important;
+    transform: none;
     cursor: default;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    overflow: visible;
-    background: linear-gradient(145deg, rgba(28, 62, 98, 0.98), rgba(16, 39, 64, 0.99));
-    border-color: rgba(255, 255, 255, 0.78);
-    padding: clamp(26px, 3.5vh, 36px) clamp(16px, 1.8vw, 24px) clamp(12px, 1.8vh, 18px);
-    animation: cardFocusIn 260ms var(--ease-slide) forwards;
+    gap: clamp(8px, 1.2vh, 14px);
+    overflow: hidden;
+    background: linear-gradient(145deg, rgba(22, 52, 84, 0.99), rgba(12, 31, 52, 0.99));
+    padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 28px) clamp(12px, 1.6vh, 18px);
+    box-shadow: none;
+    animation: cardFocusIn 200ms var(--ease-slide) both;
+}
+
+.expandable-card.is-card-focused > .card-pill {
+    position: static;
+    align-self: flex-start;
+    flex-shrink: 0;
+    max-width: calc(100% - 125px);
+    margin: 0;
+    padding: 7px 20px;
+    font-size: clamp(0.88rem, 1.05vw, 1.06rem);
+}
+
+.expandable-card.is-card-focused > .card-focus-btn {
+    position: absolute;
+    top: clamp(14px, 2vh, 22px);
+    right: clamp(16px, 2vw, 28px);
+    z-index: 10;
 }
 
 .expandable-card.is-card-focused [data-role^="s5"] {
@@ -1167,29 +1201,43 @@ html, body {
     flex-direction: column;
 }
 
-body.is-presenting .expandable-card.is-card-focused {
-    bottom: clamp(16px, 2.2vh, 26px);
-}
-
 .expandable-card.is-card-focused .table-scroll {
-    flex: 1;
+    flex: 1 1 0%;
     min-height: 0;
     max-height: none;
+    width: 100%;
+}
+
+.expandable-card.is-card-focused .data-table {
+    width: 100%;
 }
 
 .expandable-card.is-card-focused .data-table th,
 .expandable-card.is-card-focused .data-table td {
-    padding: clamp(7px, 0.95vh, 11px) 13px;
-    font-size: clamp(0.94rem, 1.08vw, 1.08rem);
+    padding: clamp(7px, 0.95vh, 12px) clamp(9px, 0.95vw, 14px);
+    font-size: clamp(0.9rem, 1.05vw, 1.08rem);
+}
+
+.expandable-card.is-card-focused .data-table--compact th,
+.expandable-card.is-card-focused .data-table--compact td {
+    padding: clamp(6px, 0.85vh, 10px) clamp(7px, 0.78vw, 12px);
+    font-size: clamp(0.82rem, 0.96vw, 1.02rem);
 }
 
 .expandable-card.is-card-focused .table-caption {
-    font-size: clamp(1.1rem, 1.35vw, 1.32rem);
+    font-size: clamp(1.06rem, 1.32vw, 1.3rem);
+    padding-right: 112px;
+}
+
+.expandable-card.is-card-focused .snapshot-rows {
+    flex: 1 1 0%;
+    align-content: center;
+    gap: clamp(10px, 1.6vh, 16px);
 }
 
 .expandable-card.is-card-focused .snapshot-item {
-    padding: 14px 18px;
-    font-size: clamp(1.02rem, 1.2vw, 1.18rem);
+    padding: clamp(14px, 2vh, 20px) clamp(16px, 2vw, 24px);
+    font-size: clamp(1.02rem, 1.2vw, 1.2rem);
 }
 
 /* ==========================================================================
@@ -1920,12 +1968,10 @@ body.is-presenting .expandable-card.is-card-focused {
 
 @keyframes cardFocusIn {
     from {
-        opacity: 0.4;
-        transform: scale(0.96);
+        opacity: 0;
     }
     to {
         opacity: 1;
-        transform: scale(1);
     }
 }
 
@@ -2218,7 +2264,10 @@ body.is-presenting .expandable-card.is-card-focused {
 
 body.is-presenting .nav-dock,
 body.is-presenting .slide-drawer,
-body.is-presenting .progress-track {
+body.is-presenting .progress-track,
+body.has-focused-card .nav-dock,
+body.has-focused-card .slide-drawer,
+body.has-focused-card .progress-track {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

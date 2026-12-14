@@ -20,6 +20,7 @@
     const zoomResetBtn = document.getElementById('zoomResetBtn');
     const presentToast = document.getElementById('presentToast');
     const cardFocusBackdrop = document.getElementById('cardFocusBackdrop');
+    let cardFocusLayer = document.getElementById('cardFocusLayer');
     const slideDrawer = document.getElementById('slideDrawer');
     const drawerGrid = document.getElementById('drawerGrid');
 
@@ -31,6 +32,10 @@
     let currentZoom = 1;
     let toastTimer = null;
     let focusedCard = null;
+    let focusedSlide = null;
+    let focusedPlaceholder = null;
+    let focusedScrollArea = null;
+    let focusedScrollTop = 0;
 
     function pad(num) {
         return String(num).padStart(2, '0');
@@ -384,24 +389,81 @@
         });
     });
 
-    // Expandable Card Focus Mode (click card/pill to expand, Esc/Back/backdrop to return)
+    // Expandable Card Focus Mode (click card/pill to expand to full viewport, Esc/Back to return)
+    function ensureFocusLayer() {
+        if (cardFocusLayer) return cardFocusLayer;
+        const layer = document.createElement('div');
+        layer.className = 'card-focus-layer';
+        layer.id = 'cardFocusLayer';
+        layer.hidden = true;
+        document.body.appendChild(layer);
+        cardFocusLayer = layer;
+        return layer;
+    }
+
     function openFocusedCard(card) {
         if (!card) return;
         if (focusedCard && focusedCard !== card) {
-            focusedCard.classList.remove('is-card-focused');
-            focusedCard.closest('.slide')?.classList.remove('has-focused-card');
+            closeFocusedCard();
         }
+        if (focusedCard === card) return;
+
+        toggleDrawer(false);
+
+        const layer = ensureFocusLayer();
+        const slide = card.closest('.slide');
+        const scrollArea = card.closest('.sop-scroll-area');
+        focusedScrollArea = scrollArea;
+        focusedScrollTop = scrollArea ? scrollArea.scrollTop : 0;
+        focusedSlide = slide;
+
+        const cs = window.getComputedStyle(card);
+        const placeholder = document.createElement('div');
+        placeholder.className = 'card-focus-placeholder';
+        placeholder.setAttribute('aria-hidden', 'true');
+        placeholder.style.height = `${card.offsetHeight}px`;
+        placeholder.style.marginTop = cs.marginTop;
+        placeholder.style.flex = cs.flex;
+        focusedPlaceholder = placeholder;
+
+        card.parentNode?.insertBefore(placeholder, card);
+        layer.appendChild(card);
+
         focusedCard = card;
         card.classList.add('is-card-focused');
-        card.closest('.slide')?.classList.add('has-focused-card');
+        slide?.classList.add('has-focused-card');
+        document.body.classList.add('has-focused-card');
         if (cardFocusBackdrop) cardFocusBackdrop.hidden = false;
+        layer.hidden = false;
     }
 
     function closeFocusedCard() {
         if (!focusedCard) return;
-        focusedCard.classList.remove('is-card-focused');
-        focusedCard.closest('.slide')?.classList.remove('has-focused-card');
+        const card = focusedCard;
+        const slide = focusedSlide;
+        const placeholder = focusedPlaceholder;
+        const scrollArea = focusedScrollArea;
+        const savedTop = focusedScrollTop;
+
+        card.classList.remove('is-card-focused');
+        slide?.classList.remove('has-focused-card');
+        document.body.classList.remove('has-focused-card');
+
+        if (placeholder?.parentNode) {
+            placeholder.parentNode.insertBefore(card, placeholder);
+            placeholder.remove();
+        }
+        if (scrollArea) {
+            scrollArea.scrollTop = savedTop;
+        }
+
         focusedCard = null;
+        focusedSlide = null;
+        focusedPlaceholder = null;
+        focusedScrollArea = null;
+        focusedScrollTop = 0;
+
+        if (cardFocusLayer) cardFocusLayer.hidden = true;
         if (cardFocusBackdrop) cardFocusBackdrop.hidden = true;
     }
 
