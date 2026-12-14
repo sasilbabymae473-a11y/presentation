@@ -576,29 +576,95 @@ window.initSop5 = function initSop5() {
             } else if (mode === 'heatmap') {
                 const keys = ['log_rice', 'rainfall', 'tmax', 'tmin'];
                 const labels = { log_rice: 'log(Rice)', rainfall: 'Rainfall', tmax: 'TMAX', tmin: 'TMIN' };
-                const W = 640, H = 310, m = { top: 38, right: 20, bottom: 20, left: 100 };
+                const W = 500, H = 292, m = { top: 48, right: 16, bottom: 18, left: 82 };
                 const cw = (W - m.left - m.right) / 4;
                 const ch = (H - m.top - m.bottom) / 4;
                 let cells = '';
                 d.corrMatrix.forEach((row, ri) => {
-                    cells += `<text x="${m.left - 10}" y="${(m.top + (ri + 0.5) * ch + 4).toFixed(1)}" text-anchor="end" fill="#e6f0fb" font-size="11.5" font-weight="700" font-family="Inter,sans-serif">${labels[row.varName] || row.varName}</text>`;
+                    cells += `<text x="${m.left - 8}" y="${(m.top + (ri + 0.5) * ch + 4).toFixed(1)}" text-anchor="end" fill="#e6f0fb" font-size="11" font-weight="700" font-family="Inter,sans-serif">${labels[row.varName] || row.varName}</text>`;
                     keys.forEach((ck, ci) => {
-                        if (ri === 0) cells += `<text x="${(m.left + (ci + 0.5) * cw).toFixed(1)}" y="${m.top - 12}" text-anchor="middle" fill="#e6f0fb" font-size="11.5" font-weight="700" font-family="Inter,sans-serif">${labels[ck]}</text>`;
+                        if (ri === 0) cells += `<text x="${(m.left + (ci + 0.5) * cw).toFixed(1)}" y="${m.top - 10}" text-anchor="middle" fill="#e6f0fb" font-size="11" font-weight="700" font-family="Inter,sans-serif">${labels[ck]}</text>`;
                         const v = row[ck];
                         const bg = colorForR(v);
                         const tc = Math.abs(v) > 0.45 ? '#ffffff' : '#0f172a';
                         const x = m.left + ci * cw, y = m.top + ri * ch;
                         cells += `<rect class="hm-cell s5c-cell" data-r1="${labels[row.varName]}" data-r2="${labels[ck]}" data-val="${v.toFixed(4)}" x="${(x + 2).toFixed(1)}" y="${(y + 2).toFixed(1)}" width="${(cw - 4).toFixed(1)}" height="${(ch - 4).toFixed(1)}" rx="6" fill="${bg}"/>`;
-                        cells += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" fill="${tc}" font-size="12" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${v.toFixed(4)}</text>`;
+                        cells += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" fill="${tc}" font-size="11.5" font-weight="700" font-family="Inter,sans-serif" pointer-events="none">${v.toFixed(4)}</text>`;
                     });
                 });
-                stage.innerHTML = `<div class="hm-single-wrap" style="height:clamp(260px,40vh,340px);"><svg class="hm-svg" viewBox="0 0 ${W} ${H}">${cells}</svg></div>`;
+                const heatmapSvg = `
+                    <svg class="hm-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+                        <text x="${m.left}" y="19" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Outfit,sans-serif">Within-Region Pearson Correlation (r)</text>
+                        ${cells}
+                    </svg>
+                `;
+
+                const vifRows = d.vif || [];
+                const VW = 500, VH = 292, vm = { top: 44, right: 56, bottom: 38, left: 118 };
+                const vpw = VW - vm.left - vm.right;
+                const vph = VH - vm.top - vm.bottom;
+                const maxVif = 10.5;
+                const vxAt = (v) => vm.left + (Math.max(0, v) / maxVif) * vpw;
+                const vRowH = vph / Math.max(vifRows.length, 1);
+
+                let vGrid = '';
+                [0, 2, 4, 5, 6, 8, 10].forEach((xv) => {
+                    const xx = vxAt(xv);
+                    const isWarn = xv === 5;
+                    const isCrit = xv === 10;
+                    const strokeCol = isCrit ? 'rgba(251,113,133,0.68)' : isWarn ? 'rgba(251,191,36,0.65)' : 'rgba(255,255,255,0.11)';
+                    const dash = isWarn || isCrit ? 'stroke-dasharray="4 3"' : '';
+                    vGrid += `<line x1="${xx.toFixed(1)}" y1="${vm.top}" x2="${xx.toFixed(1)}" y2="${VH - vm.bottom}" stroke="${strokeCol}" stroke-width="${isWarn || isCrit ? 1.4 : 1}" ${dash}/>`;
+                    vGrid += `<text x="${xx.toFixed(1)}" y="${VH - 18}" text-anchor="middle" fill="${isCrit ? '#fda4af' : isWarn ? '#fcd34d' : '#b8d0e8'}" font-size="9.5" font-weight="${isWarn || isCrit ? 700 : 500}" font-family="Inter,sans-serif">${xv}</text>`;
+                });
+
+                let vBars = '';
+                vifRows.forEach((item, idx) => {
+                    const cy = vm.top + (idx + 0.5) * vRowH;
+                    const barH = Math.min(22, vRowH * 0.58);
+                    const bw = Math.max(vxAt(item.vif) - vm.left, 2);
+                    const isMod = item.vif >= 5;
+                    const col = isMod ? '#fbbf24' : '#34d399';
+                    const status = item.vif >= 10 ? 'High multicollinearity (>= 10)' : isMod ? 'Moderate (5–10, acceptable < 10)' : 'Low collinearity (< 5)';
+                    vBars += `<g class="s5c-vif-row" data-pred="${item.predictor}" data-vif="${item.vif.toFixed(3)}" data-status="${status}" style="cursor:pointer;">`;
+                    vBars += `<rect x="0" y="${(cy - vRowH / 2).toFixed(1)}" width="${VW}" height="${vRowH.toFixed(1)}" fill="transparent"/>`;
+                    vBars += `<text x="${vm.left - 8}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="#e6f0fb" font-size="11" font-weight="600" font-family="Inter,sans-serif">${item.predictor}</text>`;
+                    vBars += `<rect x="${vm.left}" y="${(cy - barH / 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${barH.toFixed(1)}" rx="5" fill="${col}" fill-opacity="0.88"/>`;
+                    vBars += `<text x="${(vm.left + bw + 7).toFixed(1)}" y="${(cy + 4).toFixed(1)}" fill="${col}" font-size="11" font-weight="700" font-family="Inter,sans-serif">${item.vif.toFixed(3)}</text>`;
+                    vBars += `</g>`;
+                });
+
+                const vifSvg = `
+                    <svg class="hm-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet">
+                        <text x="${vm.left}" y="19" fill="#ffffff" font-size="12.5" font-weight="700" font-family="Outfit,sans-serif">Variance Inflation Factors (VIF)</text>
+                        <text x="${vm.left}" y="33" fill="#b8d0e8" font-size="9.5" font-family="Inter,sans-serif">All predictors &lt; 10 threshold (max = 6.080)</text>
+                        ${vGrid}${vBars}
+                        <text x="${vm.left + vpw / 2}" y="${VH - 4}" text-anchor="middle" fill="#9fd0ff" font-size="9.2" font-weight="600" font-family="Inter,sans-serif">VIF (Dashed: 5 = Moderate, 10 = High)</text>
+                    </svg>
+                `;
+
+                stage.innerHTML = `
+                    <div class="hm-grid-2x2">
+                        <div class="hm-panel">${heatmapSvg}</div>
+                        <div class="hm-panel">${vifSvg}</div>
+                    </div>
+                `;
                 stage.querySelectorAll('.s5c-cell').forEach((el) => {
                     el.addEventListener('mousemove', (e) => showTooltip(e.clientX, e.clientY, `<div class="tt-head">${el.dataset.r1} &times; ${el.dataset.r2}</div><div class="tt-row">Within-Region Pearson r: <strong>${el.dataset.val}</strong></div>`));
                     el.addEventListener('mouseleave', hideTooltip);
                 });
+                stage.querySelectorAll('.s5c-vif-row').forEach((el) => {
+                    el.addEventListener('mousemove', (e) => showTooltip(e.clientX, e.clientY, `<div class="tt-head">${el.dataset.pred}</div><div class="tt-row">VIF: <strong>${el.dataset.vif}</strong></div><div class="tt-row">${el.dataset.status}</div>`));
+                    el.addEventListener('mouseleave', hideTooltip);
+                });
             } else {
-                stage.innerHTML = `<div class="table-scroll">${renderHtmlTable(d.tables[3], 1, [1])}</div>`;
+                const vifBlock = d.vifTable
+                    ? `<div class="table-scroll" style="margin-top:14px;">${renderHtmlTable(d.vifTable, 1, [1])}</div>`
+                    : '';
+                stage.innerHTML = `
+                    <div class="table-scroll">${renderHtmlTable(d.tables[3], 1, [1])}</div>
+                    ${vifBlock}
+                `;
             }
         };
         btns.forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); mode = b.dataset.s5cMode; render(); }));

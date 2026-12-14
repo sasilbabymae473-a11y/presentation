@@ -584,5 +584,46 @@ window.SOP5_DATA = {
             "hiPct": -5.70283637496958,
             "sig": "**"
         }
+    ],
+    "vifTable": {
+        "caption": "Variance Inflation Factors (VIF) — Final Distributed-Lag Predictors",
+        "headers": [
+            "Climate predictor",
+            "VIF"
+        ],
+        "rows": [
+            [
+                "Rainfall",
+                "1.993"
+            ],
+            [
+                "Lagged rainfall",
+                "1.783"
+            ],
+            [
+                "TMAX",
+                "6.080"
+            ],
+            [
+                "Lagged TMAX",
+                "5.625"
+            ],
+            [
+                "TMIN",
+                "4.722"
+            ],
+            [
+                "Lagged TMIN",
+                "5.373"
+            ]
+        ]
+    },
+    "vif": [
+        { "predictor": "Rainfall", "vif": 1.993 },
+        { "predictor": "Lagged rainfall", "vif": 1.783 },
+        { "predictor": "TMAX", "vif": 6.080 },
+        { "predictor": "Lagged TMAX", "vif": 5.625 },
+        { "predictor": "TMIN", "vif": 4.722 },
+        { "predictor": "Lagged TMIN", "vif": 5.373 }
     ]
 };
