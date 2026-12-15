@@ -162,6 +162,7 @@ html, body {
 .slide.has-focused-card .slide-header,
 .slide.has-focused-card .sop-top-bar,
 .slide.has-focused-card .compliance-header-row,
+.slide.has-focused-card .abstract-header-row,
 .slide.has-focused-card .expandable-card:not(.is-card-focused) {
     opacity: 0.12 !important;
     pointer-events: none;
@@ -533,13 +534,33 @@ html, body {
 .abstract-paper-card {
     width: 100%;
     flex-shrink: 0;
-    padding: clamp(14px, 2vh, 24px) clamp(20px, 2.8vw, 34px);
+    margin-top: 16px;
+    padding: clamp(22px, 2.8vh, 30px) clamp(20px, 2.8vw, 34px) clamp(14px, 2vh, 22px);
 }
 
 .abstract-paper-body {
     display: flex;
     flex-direction: column;
     gap: clamp(10px, 1.3vh, 16px);
+}
+
+.expandable-card.is-card-focused.abstract-paper-card .abstract-paper-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: center;
+    padding: clamp(12px, 2.2vh, 30px) clamp(16px, 4vw, 72px);
+    gap: clamp(18px, 2.6vh, 28px);
+}
+
+.expandable-card.is-card-focused.abstract-paper-card .abstract-verbatim {
+    font-size: clamp(1.12rem, 1.48vw, 1.5rem);
+    line-height: 1.78;
+}
+
+.expandable-card.is-card-focused.abstract-paper-card .abstract-keywords {
+    padding-top: clamp(14px, 2vh, 22px);
+    font-size: clamp(1rem, 1.24vw, 1.28rem);
 }
 
 .abstract-verbatim {
@@ -583,6 +604,40 @@ html, body {
     align-items: center;
     justify-content: flex-end;
     min-height: 18px;
+    padding-right: 112px;
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-gallery-topbar {
+    padding-right: 0;
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-gallery-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 1.3vw, 16px);
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-thumb-btn {
+    min-height: 0;
+    padding: 8px;
+    gap: 8px;
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-thumb-frame {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-thumb-frame img {
+    object-fit: contain;
+}
+
+.expandable-card.is-card-focused.abstract-gallery-card .abstract-thumb-label {
+    font-size: clamp(0.82rem, 1vw, 0.96rem);
 }
 
 .abstract-gallery-hint {

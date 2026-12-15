@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/styles.css?v=20261215-6">
+    <link rel="stylesheet" href="css/styles.css?v=20261215-7">
 </head>
 <body>
     <!-- Top Progress Indicator -->
@@ -144,7 +144,12 @@
                         <h2 class="section-heading abstract-heading">Abstract</h2>
                     </div>
 
-                    <article class="glass-card abstract-paper-card reveal reveal-2">
+                    <article class="glass-card glass-card--has-pill abstract-paper-card expandable-card reveal reveal-2" id="abstract-paper-card" data-expandable>
+                        <div class="card-pill">Paper Abstract</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Paper Abstract" title="Expand card (Esc to return)">
+                            <span class="focus-label-open">Expand</span>
+                            <span class="focus-label-close">Back (Esc)</span>
+                        </button>
                         <div class="abstract-paper-body">
                             <p class="abstract-verbatim">
                                 This study assessed the spatio-temporal patterns of climate variability and regional rice production in the Philippines from 2005 to 2024. We obtained quarterly rainfall, maximum temperature and minimum temperature data from CHIRPS and AgERA5, and rice production data from the Philippine Statistics Authority. Provincial production records were pooled and classified into 16 regions, excluding the National Capital Region. The research was performed on 1,280 observations from 16 regions and 20 years. Descriptive statistics summarizing quarterly patterns. Temporal trends were assessed using the Seasonal Mann-Kendall test and Sen’s slope estimator, and spatial autocorrelation was evaluated using global and local Moran’s I. Associations between rice production and current and previous quarter climate conditions were examined using a two-way fixed effects panel regression. The maximum rainfall was in the third quarter, whereas the highest TMAX and TMIN were in the second quarter. There were significant increasing trends in rice production in 12 regions, in TMAX in 15 regions, and in TMIN in all 16 regions, but rainfall trends were not significant after multiple-testing adjustment. No global Moran’s I results were significant after correction for either K-nearest-neighbor specification. A large low-low rainfall cluster encompassing the Cordillera Administrative Region, Region I, and Region II in the first quarter of 2023 under K-nearest-neighbor 3 was detected via local analysis. In the panel regression, five out of six present and lagged climate coefficients were significant at 5% level. The results indicate that climate-production relationships vary by climate variable and quarter. The calculated connections don’t suggest causation.
@@ -155,10 +160,14 @@
                         </div>
                     </article>
 
-                    <article class="glass-card glass-card--has-pill abstract-gallery-card reveal reveal-3" aria-label="Abstract Data and GIS Visual Evidence">
+                    <article class="glass-card glass-card--has-pill abstract-gallery-card expandable-card reveal reveal-3" id="abstract-gallery-card" data-expandable aria-label="Abstract Data and GIS Visual Evidence">
                         <div class="card-pill">Data &amp; GIS Workflow Visuals</div>
+                        <button type="button" class="card-focus-btn" aria-label="Expand Data and GIS Workflow Visuals" title="Expand card (Esc to return)">
+                            <span class="focus-label-open">Expand</span>
+                            <span class="focus-label-close">Back (Esc)</span>
+                        </button>
                         <div class="abstract-gallery-topbar">
-                            <span class="abstract-gallery-hint">Click any picture to view at full volume (01–10)</span>
+                            <span class="abstract-gallery-hint">Click any picture for full volume (01–10) &bull; Click card or Expand for full grid</span>
                         </div>
                         <div class="abstract-gallery-grid" id="abstractGalleryGrid">
                             <button type="button" class="abstract-thumb-btn" data-lightbox-index="0" data-lightbox-src="assets/abstract/01-gee-chirps-audit.jpg" data-lightbox-title="01 — Google Earth Engine: CHIRPS V3 Pentad Completeness Audit (2005–2024)">
