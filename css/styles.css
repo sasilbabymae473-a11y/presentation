@@ -503,54 +503,60 @@ html, body {
 }
 
 /* ==========================================================================
-   SLIDE 3: Abstract (Verbatim Paper Text on Frosted Theme)
+   SLIDE 3: Abstract (Verbatim Paper Text + Clickable Workflow Visuals)
    ========================================================================== */
 .abstract-layout {
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: clamp(16px, 2.4vh, 26px);
-    padding: clamp(14px, 2.2vh, 28px) 0 clamp(8px, 1.2vh, 16px);
+    gap: clamp(10px, 1.4vh, 18px);
+    padding: clamp(8px, 1.3vh, 18px) 0 clamp(4px, 0.8vh, 10px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(159, 208, 255, 0.35) transparent;
 }
 
 .abstract-header-row {
     display: flex;
     align-items: center;
     justify-content: flex-start;
+    flex-shrink: 0;
 }
 
 .abstract-heading {
-    font-size: clamp(2rem, 3.2vw, 3rem);
-    padding-bottom: 10px;
+    font-size: clamp(1.55rem, 2.5vw, 2.35rem);
+    padding-bottom: 8px;
 }
 
 .abstract-paper-card {
     width: 100%;
-    padding: clamp(26px, 3.6vh, 38px) clamp(28px, 3.4vw, 44px);
+    flex-shrink: 0;
+    padding: clamp(14px, 2vh, 24px) clamp(20px, 2.8vw, 34px);
 }
 
 .abstract-paper-body {
     display: flex;
     flex-direction: column;
-    gap: clamp(16px, 2.2vh, 24px);
+    gap: clamp(10px, 1.3vh, 16px);
 }
 
 .abstract-verbatim {
     font-family: var(--font-body);
-    font-size: clamp(1.04rem, 1.28vw, 1.28rem);
-    line-height: 1.72;
+    font-size: clamp(0.84rem, 1.02vw, 1.08rem);
+    line-height: 1.54;
     color: var(--text-primary);
     text-align: justify;
-    text-indent: 2.2em;
+    text-indent: 2em;
 }
 
 .abstract-keywords {
-    padding-top: clamp(14px, 1.8vh, 20px);
+    padding-top: clamp(8px, 1.1vh, 13px);
     border-top: 1px solid rgba(255, 255, 255, 0.32);
     font-family: var(--font-body);
-    font-size: clamp(0.98rem, 1.18vw, 1.16rem);
-    line-height: 1.6;
+    font-size: clamp(0.82rem, 0.98vw, 1.02rem);
+    line-height: 1.45;
     color: var(--text-secondary);
 }
 
@@ -559,6 +565,308 @@ html, body {
     color: var(--accent-ice);
     letter-spacing: 0.04em;
     margin-right: 6px;
+}
+
+.abstract-gallery-card {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.1vh, 12px);
+    margin-top: 16px;
+    padding: clamp(22px, 2.8vh, 30px) clamp(16px, 2vw, 24px) clamp(12px, 1.6vh, 18px);
+}
+
+.abstract-gallery-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 18px;
+}
+
+.abstract-gallery-hint {
+    font-family: var(--font-display);
+    font-size: clamp(0.74rem, 0.88vw, 0.86rem);
+    font-weight: 600;
+    color: var(--accent-ice);
+    letter-spacing: 0.01em;
+}
+
+.abstract-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(8px, 1vw, 12px);
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.abstract-thumb-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 34, 56, 0.56);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+    transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.abstract-thumb-btn:hover,
+.abstract-thumb-btn:focus-visible {
+    transform: translateY(-2px);
+    border-color: rgba(184, 222, 255, 0.9);
+    background: rgba(25, 58, 92, 0.84);
+    box-shadow: 0 10px 24px rgba(4, 14, 28, 0.45);
+    outline: none;
+}
+
+.abstract-thumb-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: rgba(12, 31, 52, 0.9);
+    border: 1px solid rgba(184, 222, 255, 0.6);
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent-ice);
+    line-height: 1.3;
+}
+
+.abstract-thumb-frame {
+    width: 100%;
+    height: clamp(64px, 9.6vh, 108px);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0c1f34;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.abstract-thumb-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 220ms ease;
+}
+
+.abstract-thumb-btn:hover .abstract-thumb-frame img {
+    transform: scale(1.04);
+}
+
+.abstract-thumb-label {
+    font-family: var(--font-display);
+    font-size: clamp(0.68rem, 0.8vw, 0.78rem);
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 2px;
+}
+
+/* ==========================================================================
+   Full-Volume Visual Lightbox (Slide 3 Abstract Pictures)
+   ========================================================================== */
+.image-lightbox[hidden] {
+    display: none;
+}
+
+.image-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: clamp(12px, 1.8vh, 20px) clamp(14px, 2vw, 26px);
+    background: rgba(7, 19, 34, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: cardFocusIn 180ms var(--ease-slide) both;
+}
+
+.image-lightbox-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-shrink: 0;
+}
+
+.image-lightbox-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.image-lightbox-counter {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    font-family: var(--font-display);
+    font-size: clamp(0.8rem, 0.95vw, 0.94rem);
+    font-weight: 700;
+    color: var(--accent-ice);
+}
+
+.image-lightbox-title {
+    font-family: var(--font-display);
+    font-size: clamp(0.9rem, 1.15vw, 1.12rem);
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.image-lightbox-close {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(184, 222, 255, 0.55);
+    background: rgba(20, 46, 74, 0.9);
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+}
+
+.image-lightbox-close:hover {
+    background: rgba(159, 208, 255, 0.28);
+    border-color: #ffffff;
+}
+
+.image-lightbox-stage {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(10px, 1.4vw, 20px);
+}
+
+.image-lightbox-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 16px;
+    background: rgba(12, 31, 52, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.image-lightbox-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    border-radius: 8px;
+}
+
+.image-lightbox-nav {
+    width: clamp(40px, 3.4vw, 52px);
+    height: clamp(40px, 3.4vw, 52px);
+    border-radius: 50%;
+    border: 1px solid rgba(184, 222, 255, 0.52);
+    background: rgba(20, 46, 74, 0.88);
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.image-lightbox-nav:hover:not(:disabled) {
+    background: rgba(159, 208, 255, 0.3);
+    border-color: #ffffff;
+    transform: scale(1.06);
+}
+
+.image-lightbox-nav:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.image-lightbox-strip {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 2px 2px;
+}
+
+.image-lightbox-strip-btn {
+    position: relative;
+    flex: 0 0 auto;
+    width: clamp(62px, 6.2vw, 88px);
+    height: clamp(38px, 4.8vh, 54px);
+    padding: 2px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: rgba(12, 31, 52, 0.85);
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.62;
+    transition: opacity 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.image-lightbox-strip-btn:hover {
+    opacity: 0.92;
+}
+
+.image-lightbox-strip-btn.is-active {
+    opacity: 1;
+    border-color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(159, 208, 255, 0.4);
+}
+
+.image-lightbox-strip-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 5px;
+    display: block;
+}
+
+.image-lightbox-strip-num {
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(8, 22, 38, 0.85);
+    color: var(--accent-ice);
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 700;
 }
 
 /* ==========================================================================
@@ -2464,6 +2772,10 @@ body.is-presenting .slide {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .abstract-gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .slide {
         overflow-y: auto;
     }
@@ -2477,5 +2789,22 @@ body.is-presenting .slide {
     .title-meta-grid,
     .authors-list {
         grid-template-columns: 1fr;
+    }
+
+    .image-lightbox-stage {
+        grid-template-columns: minmax(0, 1fr);
+        position: relative;
+    }
+
+    .image-lightbox-prev {
+        position: absolute;
+        left: 8px;
+        z-index: 2;
+    }
+
+    .image-lightbox-next {
+        position: absolute;
+        right: 8px;
+        z-index: 2;
     }
 }

@@ -154,6 +154,7 @@
     }
 
     function goToSlide(index) {
+        closeLightbox();
         closeFocusedCard();
         const clamped = Math.max(0, Math.min(index, totalSlides - 1));
         if (clamped === currentIndex && slides[currentIndex].classList.contains('active')) {
@@ -260,6 +261,35 @@
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
+        if (imageLightbox && !imageLightbox.hidden) {
+            switch (e.key) {
+                case 'ArrowRight':
+                case 'PageDown':
+                case ' ':
+                    e.preventDefault();
+                    showLightboxIndex(lightboxIndex + 1);
+                    return;
+                case 'ArrowLeft':
+                case 'PageUp':
+                    e.preventDefault();
+                    showLightboxIndex(lightboxIndex - 1);
+                    return;
+                case 'Home':
+                    e.preventDefault();
+                    showLightboxIndex(0);
+                    return;
+                case 'End':
+                    e.preventDefault();
+                    showLightboxIndex(lightboxItems.length - 1);
+                    return;
+                case 'Escape':
+                    e.preventDefault();
+                    closeLightbox();
+                    return;
+            }
+            return;
+        }
+
         // Zoom shortcuts: + / = (or Ctrl +), - / _ (or Ctrl -), 0 (or Ctrl 0)
         if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
             e.preventDefault();
@@ -350,6 +380,7 @@
     }, { passive: true });
 
     document.addEventListener('touchend', (e) => {
+        if (imageLightbox && !imageLightbox.hidden) return;
         const deltaX = e.changedTouches[0].screenX - touchStartX;
         if (Math.abs(deltaX) > 55) {
             if (deltaX < 0) nextSlide();
@@ -487,6 +518,114 @@
     });
 
     cardFocusBackdrop?.addEventListener('click', closeFocusedCard);
+
+    // Full-Volume Visual Lightbox (Abstract Workflow Pictures 01-10)
+    const imageLightbox = document.getElementById('imageLightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCounter = document.getElementById('lightboxCounter');
+    const lightboxTitle = document.getElementById('lightboxTitle');
+    const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+    const lightboxPrevBtn = document.getElementById('lightboxPrevBtn');
+    const lightboxNextBtn = document.getElementById('lightboxNextBtn');
+    const lightboxStrip = document.getElementById('lightboxStrip');
+    const abstractThumbButtons = Array.from(document.querySelectorAll('#abstractGalleryGrid [data-lightbox-src]'));
+    const lightboxItems = abstractThumbButtons.map((btn, idx) => ({
+        index: idx,
+        src: btn.dataset.lightboxSrc,
+        title: btn.dataset.lightboxTitle || '',
+        alt: btn.querySelector('img')?.getAttribute('alt') || `Abstract visual ${idx + 1}`
+    }));
+    let lightboxIndex = 0;
+
+    if (lightboxStrip && lightboxItems.length > 0) {
+        lightboxStrip.innerHTML = lightboxItems.map((item, idx) => `
+            <button type="button" class="image-lightbox-strip-btn" data-strip-index="${idx}" aria-label="View picture ${pad(idx + 1)}">
+                <img src="${item.src}" alt="" loading="lazy" decoding="async" />
+                <span class="image-lightbox-strip-num">${pad(idx + 1)}</span>
+            </button>
+        `).join('');
+    }
+
+    const lightboxStripButtons = lightboxStrip
+        ? Array.from(lightboxStrip.querySelectorAll('[data-strip-index]'))
+        : [];
+
+    function showLightboxIndex(nextIdx) {
+        if (!imageLightbox || lightboxItems.length === 0) return;
+        const clamped = Math.max(0, Math.min(nextIdx, lightboxItems.length - 1));
+        lightboxIndex = clamped;
+        const item = lightboxItems[clamped];
+
+        if (lightboxImg) {
+            lightboxImg.src = item.src;
+            lightboxImg.alt = item.alt;
+        }
+        if (lightboxCounter) {
+            lightboxCounter.textContent = `${pad(clamped + 1)} / ${pad(lightboxItems.length)}`;
+        }
+        if (lightboxTitle) {
+            lightboxTitle.textContent = item.title;
+        }
+        if (lightboxPrevBtn) {
+            lightboxPrevBtn.disabled = clamped === 0;
+        }
+        if (lightboxNextBtn) {
+            lightboxNextBtn.disabled = clamped === lightboxItems.length - 1;
+        }
+        lightboxStripButtons.forEach((btn, idx) => {
+            btn.classList.toggle('is-active', idx === clamped);
+        });
+        lightboxStripButtons[clamped]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    }
+
+    function openLightbox(idx) {
+        if (!imageLightbox || lightboxItems.length === 0) return;
+        toggleDrawer(false);
+        showLightboxIndex(idx);
+        imageLightbox.hidden = false;
+        lightboxCloseBtn?.focus();
+    }
+
+    function closeLightbox() {
+        if (!imageLightbox || imageLightbox.hidden) return;
+        imageLightbox.hidden = true;
+    }
+
+    abstractThumbButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const parsed = Number.parseInt(btn.dataset.lightboxIndex, 10);
+            openLightbox(Number.isNaN(parsed) ? idx : parsed);
+        });
+    });
+
+    lightboxStripButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showLightboxIndex(idx);
+        });
+    });
+
+    lightboxPrevBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showLightboxIndex(lightboxIndex - 1);
+    });
+
+    lightboxNextBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showLightboxIndex(lightboxIndex + 1);
+    });
+
+    lightboxCloseBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeLightbox();
+    });
+
+    imageLightbox?.addEventListener('click', (e) => {
+        if (e.target === imageLightbox || e.target.classList.contains('image-lightbox-stage') || e.target.classList.contains('image-lightbox-frame')) {
+            closeLightbox();
+        }
+    });
 
     // Shared helpers for SOP 1 & SOP 2 Philippine Region Visual Maps
     const PH_SHORT_REG = {
