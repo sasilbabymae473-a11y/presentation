@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/styles.css?v=20261215-8">
+    <link rel="stylesheet" href="css/styles.css?v=20261215-9">
 </head>
 <body>
     <!-- Top Progress Indicator -->
@@ -455,6 +455,15 @@
                                         <tbody></tbody>
                                     </table>
                                 </div>
+                                <div class="sop-formula-box" aria-label="SOP 1 Key Formulas">
+                                    <div class="sop-formula-kicker">These were some of the formulas used:</div>
+                                    <div class="sop-formula-list">
+                                        <span class="sop-formula-chip">x&#772; = (1 / n) &Sigma;<sub>i=1</sub><sup>n</sup> x<sub>i</sub></span>
+                                        <span class="sop-formula-chip">s = &radic;[ &Sigma;<sub>i=1</sub><sup>n</sup>(x<sub>i</sub> &minus; x&#772;)<sup>2</sup> / (n &minus; 1) ]</span>
+                                        <span class="sop-formula-chip">IQR = Q<sub>3</sub> &minus; Q<sub>1</sub></span>
+                                    </div>
+                                    <p class="sop-formula-note">These expressions summarize the quarterly central tendency, dispersion around the mean, and interquartile spread of regional rainfall, TMAX, and TMIN across 2005&ndash;2024.</p>
+                                </div>
                             </article>
 
                             <article class="glass-card sop1-summary-card expandable-card reveal reveal-3" id="sop1Highlights" data-expandable>
@@ -878,6 +887,15 @@
                                 </table>
                             </div>
                             <div class="sop1-chart-stage sop1-t2-map-stage" data-role="s2-map-stage" hidden></div>
+                            <div class="sop-formula-box" aria-label="SOP 2 Key Formulas">
+                                <div class="sop-formula-kicker">These were some of the formulas used:</div>
+                                <div class="sop-formula-list">
+                                    <span class="sop-formula-chip">P(r, y, q) = &Sigma;<sub>p &isin; r</sub> P(p, y, q)</span>
+                                    <span class="sop-formula-chip">C(r, y, q) = [ P(r, y, q) / &Sigma;<sub>r=1</sub><sup>16</sup> P(r, y, q) ] &times; 100</span>
+                                    <span class="sop-formula-chip">CV (%) = (s / x&#772;) &times; 100</span>
+                                </div>
+                                <p class="sop-formula-note">These formulas aggregate provincial palay records into harmonized 16-region quarterly totals, compute each region&rsquo;s percentage contribution to national output, and measure relative production variability.</p>
+                            </div>
                         </article>
 
                         <!-- Below: Quarterly Regional Rice Production Ranking -->
@@ -1134,6 +1152,15 @@
                                     </thead>
                                     <tbody id="sop3QStatsBody"></tbody>
                                 </table>
+                            </div>
+                            <div class="sop-formula-box" aria-label="SOP 3 Key Formulas">
+                                <div class="sop-formula-kicker">These were some of the formulas used:</div>
+                                <div class="sop-formula-list">
+                                    <span class="sop-formula-chip">S<sub>seasonal</sub> = &Sigma;<sub>k=1</sub><sup>m</sup> S<sub>k</sub></span>
+                                    <span class="sop-formula-chip">r<sub>k</sub> = &Sigma;<sub>t=k+1</sub><sup>n</sup> (x<sub>t</sub> &minus; x&#772;)(x<sub>t&minus;k</sub> &minus; x&#772;) / &Sigma;<sub>t=1</sub><sup>n</sup> (x<sub>t</sub> &minus; x&#772;)<sup>2</sup></span>
+                                    <span class="sop-formula-chip">Q = n(n + 2) &Sigma;<sub>k=1</sub><sup>h</sup> [ r<sub>k</sub><sup>2</sup> / (n &minus; k) ]</span>
+                                </div>
+                                <p class="sop-formula-note">These formulas combine quarterly Mann&ndash;Kendall statistics to detect monotonic seasonal trends while testing lagged serial autocorrelation before applying variance-adjusted significance tests.</p>
                             </div>
                         </article>
 
@@ -1458,6 +1485,15 @@
                                 </table>
                             </div>
                             <div class="sop1-chart-stage" data-role="s42-map-stage" hidden></div>
+                            <div class="sop-formula-box" aria-label="SOP 4 Key Formulas">
+                                <div class="sop-formula-kicker">These were some of the formulas used:</div>
+                                <div class="sop-formula-list">
+                                    <span class="sop-formula-chip">I = [ n / S<sub>0</sub> ] &times; [ &Sigma;<sub>i</sub> &Sigma;<sub>j</sub> w<sub>ij</sub>(x<sub>i</sub> &minus; x&#772;)(x<sub>j</sub> &minus; x&#772;) / &Sigma;<sub>i</sub>(x<sub>i</sub> &minus; x&#772;)<sup>2</sup> ]</span>
+                                    <span class="sop-formula-chip">S<sub>0</sub> = &Sigma;<sub>i</sub> &Sigma;<sub>j</sub> w<sub>ij</sub></span>
+                                    <span class="sop-formula-chip">E(I) = &minus;1 / (n &minus; 1)</span>
+                                </div>
+                                <p class="sop-formula-note">Global Moran&rsquo;s I evaluates overall spatial autocorrelation by comparing each region&rsquo;s deviation from the mean against weighted neighboring regions relative to the expected value under spatial randomness.</p>
+                            </div>
                         </article>
 
                         <!-- 3.2 Consolidated global and local Moran's I results -->
@@ -1728,6 +1764,17 @@
                                 </div>
                             </div>
                             <div data-role="s5d-stage"></div>
+                            <div class="sop-formula-box" aria-label="SOP 5 Key Formulas">
+                                <div class="sop-formula-kicker">These were some of the formulas used:</div>
+                                <div class="sop-formula-list">
+                                    <span class="sop-formula-chip">ln(P<sub>it</sub>) = &alpha;<sub>i</sub> + &lambda;<sub>t</sub> + &beta;<sub>1</sub>R<sub>it</sub> + &beta;<sub>2</sub>R<sub>i,t&minus;1</sub> + &beta;<sub>3</sub>TMAX<sub>it</sub> + &beta;<sub>4</sub>TMAX<sub>i,t&minus;1</sub> + &beta;<sub>5</sub>TMIN<sub>it</sub> + &beta;<sub>6</sub>TMIN<sub>i,t&minus;1</sub> + &varepsilon;<sub>it</sub></span>
+                                    <span class="sop-formula-chip">W = (R&beta;&#770; &minus; r)&prime; [ R Var(&beta;&#770;) R&prime; ]<sup>&minus;1</sup> (R&beta;&#770; &minus; r)</span>
+                                    <span class="sop-formula-chip">H<sub>0</sub>: &beta;<sub>1</sub> = &hellip; = &beta;<sub>6</sub> = 0</span>
+                                    <span class="sop-formula-chip">H<sub>0</sub>: &beta;<sub>current</sub> &minus; &beta;<sub>lagged</sub> = 0</span>
+                                    <span class="sop-formula-chip">H<sub>0</sub>: &beta;<sub>current</sub> = &beta;<sub>lagged</sub> = 0</span>
+                                </div>
+                                <p class="sop-formula-note">The two-way fixed-effects distributed-lag equation models log rice production against current and prior-quarter climate variables, while the Wald test evaluates whether the six climate coefficients and their lag contrasts are jointly zero.</p>
+                            </div>
                         </article>
 
                         <!-- 2. Quarterly Means Across the 16 Analytical Regions -->
