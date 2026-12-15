@@ -59,6 +59,47 @@ html, body {
     user-select: none;
 }
 
+/* Modern Sleek Scrollbars (Chrome/Edge/Safari + Firefox fallback) */
+*::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+*::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(159, 208, 255, 0.36);
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(184, 222, 255, 0.68);
+    border: 1px solid transparent;
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(159, 208, 255, 0.42) transparent;
+    }
+}
+
 /* Top Progress Bar */
 .progress-track {
     position: fixed;
@@ -182,18 +223,6 @@ html, body {
 
 .slide.is-zoomed {
     overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(159, 208, 255, 0.45) rgba(255, 255, 255, 0.05);
-}
-
-.slide.is-zoomed::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-.slide.is-zoomed::-webkit-scrollbar-thumb {
-    background: rgba(159, 208, 255, 0.45);
-    border-radius: 999px;
 }
 
 /* ==========================================================================
@@ -515,8 +544,6 @@ html, body {
     gap: clamp(10px, 1.4vh, 18px);
     padding: clamp(8px, 1.3vh, 18px) 0 clamp(4px, 0.8vh, 10px);
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(159, 208, 255, 0.35) transparent;
 }
 
 .abstract-header-row {
@@ -548,19 +575,21 @@ html, body {
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
-    justify-content: center;
-    padding: clamp(12px, 2.2vh, 30px) clamp(16px, 4vw, 72px);
-    gap: clamp(18px, 2.6vh, 28px);
+    justify-content: flex-start;
+    padding: clamp(16px, 2.8vh, 36px) clamp(18px, 4vw, 72px);
+    gap: clamp(18px, 2.4vh, 26px);
 }
 
 .expandable-card.is-card-focused.abstract-paper-card .abstract-verbatim {
-    font-size: clamp(1.12rem, 1.48vw, 1.5rem);
-    line-height: 1.78;
+    margin-top: auto;
+    font-size: clamp(1.06rem, 1.36vw, 1.4rem);
+    line-height: 1.72;
 }
 
 .expandable-card.is-card-focused.abstract-paper-card .abstract-keywords {
+    margin-bottom: auto;
     padding-top: clamp(14px, 2vh, 22px);
-    font-size: clamp(1rem, 1.24vw, 1.28rem);
+    font-size: clamp(0.98rem, 1.18vw, 1.24rem);
 }
 
 .abstract-verbatim {
@@ -1001,30 +1030,10 @@ html, body {
     scroll-behavior: smooth;
     padding: clamp(24px, 3.2vh, 36px) clamp(26px, 3.2vw, 44px) clamp(32px, 4vh, 44px);
     user-select: text;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(159, 208, 255, 0.5) rgba(255, 255, 255, 0.06);
 }
 
 .sop-scroll-area:focus {
     outline: none;
-}
-
-.sop-scroll-area::-webkit-scrollbar {
-    width: 8px;
-}
-
-.sop-scroll-area::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 999px;
-}
-
-.sop-scroll-area::-webkit-scrollbar-thumb {
-    background: rgba(159, 208, 255, 0.45);
-    border-radius: 999px;
-}
-
-.sop-scroll-area::-webkit-scrollbar-thumb:hover {
-    background: rgba(159, 208, 255, 0.72);
 }
 
 .doc-section {
@@ -1345,8 +1354,6 @@ html, body {
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.28);
     background: rgba(10, 27, 46, 0.64);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(159, 208, 255, 0.55) rgba(255, 255, 255, 0.08);
 }
 
 .table2-scroll {
